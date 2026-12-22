@@ -93,7 +93,7 @@ Orquestrador apresenta proposta a Léo
          ▼                                 ▼
 [gerador-hq-prompt]              [gerador-atividades]
   → hq-[slug]-prompt.md            → quiz-[slug].html
-  → [slug]-portrait-prompt.md      → mapa-mental-[slug].html
+  → [slug]-portrait-prompt.md      ou mapa-mental-[slug].html (ver limite)
                                    → 1+ mão na massa (simulador etc.)
                                    → [outros tipos].html
          └─────────────────────────────────┘
@@ -161,12 +161,13 @@ Orquestrador apresenta proposta a Léo
 | 5 | **Orquestrador não executa** — sempre delega aos agentes |
 | 6 | **Sem reticências nos prompts de HQ** — tudo descrito explicitamente, nada subentendido |
 | 7 | **Validar dimensão 1024×1536 antes de salvar** — nunca salvar thumbnail de comparação |
-| 8 | **Mapa mental segue o canônico** — adaptar `historia/diversidade-cultural/mapa-mental-diversidade-cultural.html` |
+| 8 | **Mapa mental, quando houver, segue o canônico** — adaptar `historia/diversidade-cultural/mapa-mental-diversidade-cultural.html` |
 | 9 | **Responsivo obrigatório** — notebook é principal, celular deve ser plenamente navegável |
 | 10 | **A tela não entrega a resposta** — Teste de Coerência em toda atividade; medida e regra só depois da tentativa |
 | 11 | **Ao menos uma atividade mão na massa por tema** — manipular, simular, investigar ou construir |
 | 12 | **Feedback de erro sem elogio e alternativas embaralhadas** a cada partida |
-| 13 | **Opus 5.6 no que é pedagógico** (análise, atividades, revisão); modelos menores no que é mecânico; imagens no Codex |
+| 13 | **Limite de quiz e mapa mental (temas novos)** — com até 5 atividades, quiz **ou** mapa mental, só um dos dois; com 6 ou mais, no máximo um de cada. O mapa mental é **opcional**: só quando o conteúdo for uma rede de conceitos. Temas já publicados ficam como estão. |
+| 14 | **Opus 5.6 no que é pedagógico** (análise, atividades, revisão); modelos menores no que é mecânico; imagens no Codex |
 
 ---
 

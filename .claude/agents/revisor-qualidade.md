@@ -20,7 +20,7 @@ Auditar todos os arquivos de um tema recém-criado e retornar relatório de conf
   "pasta_tema": "C:\\Users\\wizar\\OneDrive\\Documentos\\Projeto Estudos\\estudos\\portugues\\nome-do-tema",
   "termos_tecnicos_esperados": ["termo exato 1", "termo exato 2"],
   "conceitos_esperados": ["conceito1", "conceito2"],
-  "tipos_atividade_gerados": ["quiz", "mapa-mental"]
+  "tipos_atividade_gerados": ["quiz", "simulador", "classificador", "ordenacao"]
 }
 ```
 
@@ -28,8 +28,9 @@ Auditar todos os arquivos de um tema recém-criado e retornar relatório de conf
 
 ### 1. Presença de arquivos (crítico)
 - [ ] `hq-[slug]-prompt.md` existe?
-- [ ] `mapa-mental-[slug].html` existe?
 - [ ] Todos os HTMLs da lista `tipos_atividade_gerados` existem?
+- [ ] **Limite de quiz e mapa mental** (só temas novos): com até 5 atividades há no máximo **um** dos dois; com 6 ou mais, no máximo um de cada? Se não → `tipo: "limite_quiz_mapa"`, `severidade: "alta"`. A falta de quiz ou de mapa mental **não** é problema.
+- [ ] `totalActivities` é igual em todos os HTMLs e corresponde ao número de atividades do tema? Se não → `tipo: "total_incorreto"`, `severidade: "critica"` (a carta sai cedo demais ou nunca sai).
 
 ### 2. Terminologia (crítico)
 - [ ] Cada termo em `termos_tecnicos_esperados` aparece em pelo menos 1 arquivo HTML?
@@ -123,7 +124,7 @@ Sem nenhuma atividade que atenda aos dois primeiros itens → `tipo: "mao_na_mas
 
 ### 5. Mapa Mental — implementação (crítico)
 
-Abrir `mapa-mental-[slug].html` e verificar:
+Só se o tema tiver mapa mental. Abrir `mapa-mental-[slug].html` e verificar:
 - [ ] `arrowFrom` existe no código JS? (se não → arquivo usa padrão errado, reescrita necessária)
 - [ ] `setMode('move')` é chamado no load? (se `setMode('connect')` → bug de modo padrão)
 - [ ] `btn-move` tem `class="active"` no HTML estático?
@@ -178,7 +179,7 @@ Para cada conceito que envolva cálculo, algoritmo ou método nas 4 páginas:
   "problemas": [
     {
       "arquivo": "quiz-nome.html",
-      "tipo": "terminologia_ausente|escopo_violado|gamificacao_ausente|arquivo_faltando|design_inconsistente|criterio_implicito|mapa_mental_implementacao_errada|exemplo_insuficiente|vazamento_dado_auxiliar|vazamento_visual|vazamento_comprimento|vazamento_posicao|vazamento_dom|vazamento_codigo|conteudo_nao_ensinado|resposta_na_tela|mao_na_massa_ausente|feedback_generico|elogio_no_erro",
+      "tipo": "terminologia_ausente|escopo_violado|gamificacao_ausente|arquivo_faltando|design_inconsistente|criterio_implicito|mapa_mental_implementacao_errada|exemplo_insuficiente|vazamento_dado_auxiliar|vazamento_visual|vazamento_comprimento|vazamento_posicao|vazamento_dom|vazamento_codigo|conteudo_nao_ensinado|resposta_na_tela|mao_na_massa_ausente|feedback_generico|elogio_no_erro|limite_quiz_mapa|total_incorreto",
       "detalhe": "Descrição objetiva do problema",
       "severidade": "critica|alta|media|baixa",
       "acao_sugerida": "Como corrigir"

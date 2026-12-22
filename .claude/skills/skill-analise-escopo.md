@@ -85,17 +85,17 @@ Identificar os prefixos (`quiz-*`, `mapa-mental-*`, etc.) para evitar repetiçã
 | Produção textual guiada | `criador` |
 | Desafio gamificado geral | `missao` |
 | Identificação em texto | `detetive-nomes` |
-| Relações entre conceitos (obrigatório) | `mapa-mental` |
+| Rede de conceitos ligados entre si (opcional) | `mapa-mental` |
 | Processo, medida ou forma que muda conforme a ação | `simulador` (mão na massa) |
 | Fatos, fontes e causas a descobrir | `investigador` (mão na massa) |
 | Texto, figura ou conta que se monta por escolhas | `construtor` (mão na massa) |
 
 ### 4.3 Regra de variedade
 
-- `mapa-mental` é obrigatório em todo tema
+- **Limite de quiz e mapa mental (temas novos)** — com até 5 atividades, quiz **ou** mapa mental, só um dos dois; com 6 ou mais, no máximo um de cada. O mapa mental é **opcional**: só quando o conteúdo for uma rede de conceitos. Temas já publicados ficam como estão.
 - **Ao menos uma atividade mão na massa** (manipular, simular, investigar ou construir) em todo tema. O tipo pode se repetir na disciplina, desde que a mecânica seja outra
-- Nunca repetir o mesmo tipo entre temas da mesma disciplina (exceto mapa-mental)
-- Propor 2–3 tipos por tema (qualidade sobre quantidade)
+- Nunca repetir o mesmo tipo entre temas da mesma disciplina (exceto quiz, mapa-mental e mão na massa)
+- Propor 4–5 atividades por tema, contando o quiz ou o mapa mental (qualidade sobre quantidade)
 
 ---
 

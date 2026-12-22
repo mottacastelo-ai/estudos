@@ -19,7 +19,7 @@ Criar os arquivos HTML das atividades interativas para um tema, seguindo o desig
   "disciplina": "portugues",
   "conceitos_chave": ["conceito1", "conceito2"],
   "termos_tecnicos": ["termo exato 1", "termo exato 2"],
-  "tipos_atividade": ["quiz", "mapa-mental"],
+  "tipos_atividade": ["quiz", "simulador", "classificador", "ordenacao"],
   "paleta": {
     "primaria": "#7C3AED",
     "clara": "#A78BFA",
@@ -110,7 +110,7 @@ Todo tema precisa de pelo menos uma atividade de **manipular, simular, investiga
 ## Regras críticas
 
 1. Usar a skill `.claude/skills/skill-gerar-atividades-html.md` como guia do design system e padrões de código.
-2. **Mapa mental é obrigatório** em todo tema — sempre incluir `mapa-mental-[slug].html`.
+2. **Limite de quiz e mapa mental (temas novos)** — com até 5 atividades, quiz **ou** mapa mental, só um dos dois; com 6 ou mais, no máximo um de cada. O mapa mental é **opcional**: só quando o conteúdo for uma rede de conceitos. Temas já publicados ficam como estão. O total de atividades (`totalActivities`) é sempre o número real de atividades do tema, igual em todos os HTMLs.
 3. **Um arquivo HTML auto-contido por tipo** — CSS e JS inline, sem dependências externas (exceto Google Fonts).
 4. **Termos técnicos do livro devem aparecer** nas perguntas, opções e gabaritos.
 5. **Nenhum conceito fora do escopo das fotos** — apenas o que foi validado pelo analisador.
@@ -164,8 +164,8 @@ Todo tema precisa de pelo menos uma atividade de **manipular, simular, investiga
 
 | Tipo | Descrição | Quando usar |
 |---|---|---|
-| `quiz` | 8–12 questões de múltipla escolha com feedback | Sempre disponível |
-| `mapa-mental` | Arrastar e conectar conceitos (obrigatório) — ver spec abaixo | Todo tema |
+| `quiz` | 8–12 questões de múltipla escolha com feedback | Retomar os conceitos; respeitar o limite |
+| `mapa-mental` | Arrastar e conectar conceitos (opcional) — ver spec abaixo | Conteúdo em rede de conceitos; respeitar o limite |
 | `complete-lacuna` | Frases com lacunas para completar | Vocabulário, termos |
 | `caca-erro` | Texto/código com erros para encontrar | Português, regras |
 | `classificador` | Arrastar itens para categorias | Quando há classificação no conteúdo |
@@ -179,7 +179,7 @@ Todo tema precisa de pelo menos uma atividade de **manipular, simular, investiga
 | `investigador` | Reunir pistas e fontes até uma conclusão | Mão na massa: História, Geografia, Ciências |
 | `construtor` | Montar algo cujo resultado depende das escolhas | Mão na massa: Português, Matemática |
 
-## Mapa Mental — Especificação de implementação obrigatória
+## Mapa Mental — Especificação de implementação (quando houver mapa)
 
 **Arquivo canônico de referência:** `historia/diversidade-cultural/mapa-mental-diversidade-cultural.html`
 Sempre ler esse arquivo antes de implementar um mapa mental. Nunca inventar estrutura diferente.
@@ -230,9 +230,9 @@ function drawConnections() { /* auto-desenha no load */ } // ← PROIBIDO
 {
   "arquivos_criados": [
     "C:\\...\\[disciplina]\\[slug]\\quiz-[slug].html",
-    "C:\\...\\[disciplina]\\[slug]\\mapa-mental-[slug].html"
+    "C:\\...\\[disciplina]\\[slug]\\simulador-[slug].html"
   ],
-  "tipos_gerados": ["quiz", "simulador", "mapa-mental"],
+  "tipos_gerados": ["quiz", "simulador", "classificador", "ordenacao"],
   "atividade_mao_na_massa": {
     "arquivo": "simulador-[slug].html",
     "modo": "manipular|simular|investigar|construir",

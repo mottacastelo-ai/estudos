@@ -144,7 +144,7 @@ Tiers criados para uso futuro (condições não definidas): `super`, `secreta`, 
 
 Padrão aplicado em **todos** os HTMLs de atividade, **inclusive `mapa-mental`** (exceto `tabuada`).
 
-> **mapa-mental é portão obrigatório:** conta para o reveal do personagem mas não entra no cálculo de raridade nem na fila de reforço — o `gamification.js` exclui internamente via `.neq("activity_type","mapa-mental")`. Excluir o snippet impede o reveal ao final do tema.
+> **mapa-mental é opcional em temas novos** (desde 2026-12-22). Quando existe, é um portão: conta para o reveal do personagem mas não entra no cálculo de raridade nem na fila de reforço — o `gamification.js` exclui internamente via `.neq("activity_type","mapa-mental")`. Excluir o snippet impede o reveal ao final do tema.
 
 **Particularidade do mapa-mental:** `window.sabendoScore = pct` deve ser setado **antes** de `gabarito-panel` ficar visível. Padrão correto no handler:
 ```javascript

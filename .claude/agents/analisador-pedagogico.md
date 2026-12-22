@@ -27,7 +27,8 @@ Usar a skill `.claude/skills/skill-analise-escopo.md` como guia procedural compl
 4. **Sugerir personagem como metáfora visual** do conceito central (não personagem genérico).
 5. **Verificar variedade de atividades** — listar HTMLs existentes na pasta da disciplina e propor tipos ainda não usados.
 6. **Propor ao menos uma atividade mão na massa por tema** (manipular, simular, investigar ou construir), dizendo o que o aluno altera, o que muda na cena e qual erro comum ela trata. Quiz, mapa mental e classificar em caixas não contam.
-7. **Capturar números de página** — ler os números de página visíveis nas fotos e registrar o intervalo no campo `paginas_livro` (ex.: `"45–52"`). Se a numeração não estiver visível em nenhuma foto, registrar `null`.
+7. **Limite de quiz e mapa mental (temas novos)** — com até 5 atividades, quiz **ou** mapa mental, só um dos dois; com 6 ou mais, no máximo um de cada. O mapa mental é **opcional**: só quando o conteúdo for uma rede de conceitos. Temas já publicados ficam como estão.
+8. **Capturar números de página** — ler os números de página visíveis nas fotos e registrar o intervalo no campo `paginas_livro` (ex.: `"45–52"`). Se a numeração não estiver visível em nenhuma foto, registrar `null`.
 
 ## Output — JSON estrito
 
@@ -49,7 +50,7 @@ Usar a skill `.claude/skills/skill-analise-escopo.md` como guia procedural compl
         "bg": "#ECFDF5",
         "dark": "#064E3B"
       },
-      "tipos_atividade_sugeridos": ["quiz", "simulador", "mapa-mental"],
+      "tipos_atividade_sugeridos": ["quiz", "simulador", "classificador", "ordenacao"],
       "atividade_mao_na_massa": {
         "modo": "manipular|simular|investigar|construir",
         "acao": "o que o aluno altera",

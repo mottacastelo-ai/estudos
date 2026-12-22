@@ -5,7 +5,7 @@
 > **Instruções para o agente gerador-atividades:**
 > 1. Consulte a seção da disciplina correspondente ao tema em produção
 > 2. Verifique quais tipos já foram usados nos temas existentes dessa disciplina
-> 3. Selecione 2–3 atividades variáveis que **não repitam** nenhum tipo já usado
+> 3. Selecione 3–4 atividades variáveis (ao menos uma mão na massa) que **não repitam** nenhum tipo já usado
 > 4. Priorize: pelo menos uma atividade de exploração ou prática e uma atividade de criação
 > 5. Ao finalizar a geração, adicione o novo tema na coluna "Usada em" dos tipos escolhidos
 
@@ -24,16 +24,14 @@ Os rótulos descrevem ações, não uma hierarquia nem percentuais de retenção
 
 ---
 
-## ✅ Atividades obrigatórias (todo tema, toda disciplina)
+## ✅ Quiz e mapa mental — com limite
 
-Estas duas atividades são geradas sempre, independentemente da disciplina ou do tema. Não entram na contagem de variedade.
+**Limite de quiz e mapa mental (temas novos)** — com até 5 atividades, quiz **ou** mapa mental, só um dos dois; com 6 ou mais, no máximo um de cada. O mapa mental é **opcional**: só quando o conteúdo for uma rede de conceitos. Temas já publicados ficam como estão. Não entram na contagem de variedade.
 
 | Tipo | Arquivo | Nível | Notas |
 |---|---|---|---|
 | Quiz Interativo | `quiz-[slug].html` | L4 | 10 questões, 4 alternativas, feedback imediato por questão + placar final |
 | Mapa Mental | `mapa-mental-[slug].html` | L3 | 6–10 nós arrastáveis, conexões, gabarito ao final. Seguir canônico: `mapa-mental-diversidade-cultural.html` |
-
-> ⚠️ **Atenção:** Pontuação Expressiva não tem Mapa Mental — lacuna a corrigir.
 
 ---
 
