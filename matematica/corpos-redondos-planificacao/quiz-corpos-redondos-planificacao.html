@@ -281,6 +281,26 @@ const questions = {
 let score = 0;
 let userAnswers = {};
 
+// Letra do gabarito de cada botão: a letra exibida muda ao embaralhar, esta não
+const letraOriginal = new Map();
+document.querySelectorAll('.opt-btn').forEach(b => letraOriginal.set(b, b.querySelector('.opt-letter').textContent));
+
+// Embaralha os botões de cada questão e reescreve as letras conforme a posição
+function embaralharBotoes() {
+  document.querySelectorAll('.opts').forEach(wrap => {
+    const botoes = Array.from(wrap.querySelectorAll('.opt-btn'));
+    for (let i = botoes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [botoes[i], botoes[j]] = [botoes[j], botoes[i]];
+    }
+    botoes.forEach((b, i) => {
+      b.querySelector('.opt-letter').textContent = 'ABCD'[i];
+      wrap.appendChild(b);
+    });
+  });
+}
+embaralharBotoes();
+
 function answer(btn, qNum, opt) {
   const q = document.getElementById('q' + qNum);
   const btns = q.querySelectorAll('.opt-btn');
@@ -296,7 +316,7 @@ function answer(btn, qNum, opt) {
     fb.textContent = '✅ Correto! ' + answers[qNum].explanation;
   } else {
     btn.classList.add('wrong');
-    btns.forEach(b => { if (b.querySelector('.opt-letter').textContent === correct) b.classList.add('correct'); });
+    btns.forEach(b => { if (letraOriginal.get(b) === correct) b.classList.add('correct'); });
     fb.className = 'feedback err show';
     fb.textContent = '❌ Incorreto. ' + answers[qNum].explanation;
   }
@@ -340,6 +360,7 @@ function showResult() {
 
 function restart() {
   score = 0; userAnswers = {};
+  embaralharBotoes();
   for (let i = 1; i <= 10; i++) {
     const card = document.getElementById('q' + i);
     card.classList.remove('active');
@@ -390,8 +411,9 @@ function restart() {
 
   var _capturedScore = null;
   function showBtn() {
+    if (typeof window._sabendoScoreInternal !== "number") return;
     if (btn.style.display === "none") {
-      _capturedScore = (typeof window._sabendoScoreInternal === "number") ? Math.round(window._sabendoScoreInternal) : null;
+      _capturedScore = Math.round(window._sabendoScoreInternal);
       btn.style.display = "block";
     }
   }

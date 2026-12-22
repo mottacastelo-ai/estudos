@@ -264,8 +264,21 @@ var questions = [
 var current = 0, score = 0, answered = [];
 var quizLog = [];
 
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function render() {
   var q = questions[current];
+  embaralharAlternativas(q, 'options', 'correct');
   document.getElementById('q-num').textContent = 'QUESTÃO ' + String(current+1).padStart(2,'0');
   document.getElementById('q-text').textContent = q.text;
   document.getElementById('prog-label').textContent = 'Questão ' + (current+1) + ' de ' + questions.length;

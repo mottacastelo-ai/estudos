@@ -74,20 +74,33 @@ footer{text-align:center;padding:16px;font-size:.8rem;color:var(--neutral);}
 <footer>Portal Educacional 5º Ano • Ciências — O Lixo que Produzimos</footer>
 <script>
 const questions=[
-  {text:"O que são chamados de 'resíduos' no contexto do lixo?",options:["Materiais que ainda têm utilidade e valor","Substâncias químicas usadas em indústrias","Tudo aquilo que não é mais considerado útil e é descartado","Apenas o lixo orgânico, como restos de alimentos"],correct:2,feedback:"Correto! Resíduos são tudo o que não é mais considerado útil pelas pessoas e é jogado fora — independente do material."},
-  {text:"Um celular quebrado, pilhas usadas e um computador antigo pertencem a qual tipo de lixo?",options:["Lixo domiciliar","Lixo eletrônico","Lixo industrial","Lixo dos serviços de saúde"],correct:1,feedback:"Correto! Eletrônicos como celulares, pilhas e computadores formam o lixo eletrônico. Aparelhos e pilhas velhos possuem metais tóxicos e exigem descarte especializado."},
-  {text:"Qual é o principal risco do lixo dos serviços de saúde descartado incorretamente?",options:["Poluição visual das cidades","Risco de infecção e contaminação biológica","Aumento do volume de aterros sanitários","Produção de gases tóxicos no ar"],correct:1,feedback:"Correto! O lixo de hospitais e clínicas apresenta risco de infecção e acidentes biológicos — por isso usa sacos vermelhos com símbolo de biohazard."},
-  {text:"Sucata metálica, resíduos de máquinas e tambores com substâncias químicas são exemplos de qual tipo de lixo?",options:["Lixo domiciliar","Lixo eletrônico","Lixo dos serviços de saúde","Lixo industrial"],correct:3,feedback:"Exato! O lixo industrial vem de fábricas e indústrias — pode conter metais, químicos perigosos e outros resíduos específicos da produção."},
-  {text:"Por que o consumo crescente de produtos industrializados agrava o problema do lixo?",options:["Porque os produtos industrializados são mais caros","Porque suas embalagens, na maioria das vezes, vão para o lixo e demoram muito para se decompor","Porque são feitos de materiais que não podem ser reciclados","Porque ocupam muito espaço nos supermercados"],correct:1,feedback:"Correto! As embalagens de produtos industrializados representam grande parte do lixo gerado — e muitas demoram centenas de anos para se decompor no ambiente."},
-  {text:"Segundo o livro, um cidadão brasileiro é responsável por aproximadamente quanto lixo por ano?",options:["78 quilogramas","178 quilogramas","378 quilogramas","578 quilogramas"],correct:2,feedback:"Correto! Segundo a reportagem 'Os desafios da era do lixo' (Veja, 2011), cada brasileiro é responsável por cerca de 378 quilogramas de lixo por ano — mais de 1 kg por dia!"},
-  {text:"A poluição da água dos rios e mares é causada principalmente por quê?",options:["Pelo excesso de chuvas e enchentes naturais","Pelo descarte de lixo e lançamento de esgoto sem tratamento","Pela evaporação excessiva da água em climas quentes","Pelo crescimento das cidades próximas a rios"],correct:1,feedback:"Correto! A poluição hídrica é causada principalmente pelo descarte de lixo e pelo lançamento de esgoto sem tratamento, proveniente de residências, comércios e indústrias."},
-  {text:"Qual dos efeitos abaixo é causado pela poluição do ar nas pessoas?",options:["Melhora do sistema imunológico","Redução da pressão arterial","Tosse, irritação nos olhos e problemas respiratórios","Aumento da produção de vitamina D"],correct:2,feedback:"Correto! O ar poluído por gases de veículos e indústrias provoca tosse, irritação nos olhos e diversas doenças respiratórias — afetando pessoas, animais e plantas."},
-  {text:"Qual das ações abaixo ajuda a REDUZIR a poluição do ar?",options:["Usar o carro individual todos os dias","Queimar lixo no quintal de casa","Usar transporte público como ônibus e metrô","Comprar mais produtos com embalagens descartáveis"],correct:2,feedback:"Exato! O transporte público reduz o número de carros nas ruas e, consequentemente, a quantidade de gases poluentes emitidos no ar."},
-  {text:"O que significa 'reutilizar' materiais, segundo os cartazes apresentados no livro?",options:["Separar o lixo para a coleta seletiva","Comprar menos produtos no supermercado","Dar novos usos a materiais ou objetos que iriam para o lixo","Pesquisar o destino correto de cada tipo de resíduo"],correct:2,feedback:"Correto! Reutilizar é dar novos usos a objetos ou materiais que seriam descartados — como transformar uma caixa de leite em porta-lápis ou reaproveitar embalagens."}
+  {text:"O que são chamados de 'resíduos' no contexto do lixo?",options:["Materiais que ainda têm utilidade e valor","Substâncias químicas usadas em indústrias","Tudo aquilo que não é mais considerado útil e é descartado","Apenas o lixo orgânico, como restos de alimentos"],correct:2,elogio:"Correto!",feedback:"Resíduos são tudo o que não é mais considerado útil pelas pessoas e é jogado fora — independente do material."},
+  {text:"Um celular quebrado, pilhas usadas e um computador antigo pertencem a qual tipo de lixo?",options:["Lixo domiciliar","Lixo eletrônico","Lixo industrial","Lixo dos serviços de saúde"],correct:1,elogio:"Correto!",feedback:"Eletrônicos como celulares, pilhas e computadores formam o lixo eletrônico. Aparelhos e pilhas velhos possuem metais tóxicos e exigem descarte especializado."},
+  {text:"Qual é o principal risco do lixo dos serviços de saúde descartado incorretamente?",options:["Poluição visual das cidades","Risco de infecção e contaminação biológica","Aumento do volume de aterros sanitários","Produção de gases tóxicos no ar"],correct:1,elogio:"Correto!",feedback:"O lixo de hospitais e clínicas apresenta risco de infecção e acidentes biológicos — por isso usa sacos vermelhos com símbolo de biohazard."},
+  {text:"Sucata metálica, resíduos de máquinas e tambores com substâncias químicas são exemplos de qual tipo de lixo?",options:["Lixo domiciliar","Lixo eletrônico","Lixo dos serviços de saúde","Lixo industrial"],correct:3,elogio:"Exato!",feedback:"O lixo industrial vem de fábricas e indústrias — pode conter metais, químicos perigosos e outros resíduos específicos da produção."},
+  {text:"Por que o consumo crescente de produtos industrializados agrava o problema do lixo?",options:["Porque os produtos industrializados são mais caros","Porque suas embalagens, na maioria das vezes, vão para o lixo e demoram muito para se decompor","Porque são feitos de materiais que não podem ser reciclados","Porque ocupam muito espaço nos supermercados"],correct:1,elogio:"Correto!",feedback:"As embalagens de produtos industrializados representam grande parte do lixo gerado — e muitas demoram centenas de anos para se decompor no ambiente."},
+  {text:"Segundo o livro, um cidadão brasileiro é responsável por aproximadamente quanto lixo por ano?",options:["78 quilogramas","178 quilogramas","378 quilogramas","578 quilogramas"],correct:2,elogio:"Correto!",feedback:"Segundo a reportagem 'Os desafios da era do lixo' (Veja, 2011), cada brasileiro é responsável por cerca de 378 quilogramas de lixo por ano — mais de 1 kg por dia!"},
+  {text:"A poluição da água dos rios e mares é causada principalmente por quê?",options:["Pelo excesso de chuvas e enchentes naturais","Pelo descarte de lixo e lançamento de esgoto sem tratamento","Pela evaporação excessiva da água em climas quentes","Pelo crescimento das cidades próximas a rios"],correct:1,elogio:"Correto!",feedback:"A poluição hídrica é causada principalmente pelo descarte de lixo e pelo lançamento de esgoto sem tratamento, proveniente de residências, comércios e indústrias."},
+  {text:"Qual dos efeitos abaixo é causado pela poluição do ar nas pessoas?",options:["Melhora do sistema imunológico","Redução da pressão arterial","Tosse, irritação nos olhos e problemas respiratórios","Aumento da produção de vitamina D"],correct:2,elogio:"Correto!",feedback:"O ar poluído por gases de veículos e indústrias provoca tosse, irritação nos olhos e diversas doenças respiratórias — afetando pessoas, animais e plantas."},
+  {text:"Qual das ações abaixo ajuda a REDUZIR a poluição do ar?",options:["Usar o carro individual todos os dias","Queimar lixo no quintal de casa","Usar transporte público como ônibus e metrô","Comprar mais produtos com embalagens descartáveis"],correct:2,elogio:"Exato!",feedback:"O transporte público reduz o número de carros nas ruas e, consequentemente, a quantidade de gases poluentes emitidos no ar."},
+  {text:"O que significa 'reutilizar' materiais, segundo os cartazes apresentados no livro?",options:["Separar o lixo para a coleta seletiva","Comprar menos produtos no supermercado","Dar novos usos a materiais ou objetos que iriam para o lixo","Pesquisar o destino correto de cada tipo de resíduo"],correct:2,elogio:"Correto!",feedback:"Reutilizar é dar novos usos a objetos ou materiais que seriam descartados — como transformar uma caixa de leite em porta-lápis ou reaproveitar embalagens."}
 ];
 let current=0,score=0,answered=false;
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function renderQuestion(){
   const q=questions[current];
+  embaralharAlternativas(q, 'options', 'correct');
   document.getElementById('q-number').textContent=`QUESTÃO ${current+1}`;
   document.getElementById('q-text').textContent=q.text;
   document.getElementById('progress-label').textContent=`Questão ${current+1} de ${questions.length}`;
@@ -110,7 +123,7 @@ function selectOption(idx){
   btns[idx].classList.add(idx===q.correct?'correct':'wrong');
   if(idx!==q.correct)btns[q.correct].classList.add('correct');
   const fb=document.getElementById('feedback');
-  if(idx===q.correct){score++;fb.textContent='✅ '+q.feedback;fb.className='feedback-box ok show';}
+  if(idx===q.correct){score++;fb.textContent='✅ '+q.elogio+' '+q.feedback;fb.className='feedback-box ok show';}
   else{fb.textContent='❌ '+q.feedback;fb.className='feedback-box nok show';}
   document.getElementById('next-btn').disabled=false;
   if(current===questions.length-1)document.getElementById('next-btn').textContent='Ver resultado 🏆';

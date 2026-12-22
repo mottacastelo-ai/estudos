@@ -79,7 +79,7 @@ body{font-family:"Baloo 2",cursive;background:var(--port-bg);color:var(--text);m
       <div><h1>Quiz Interativo</h1><p>Discurso Direto e Indireto</p></div>
       <div class="hbadge">📖 Retrieval</div>
     </div>
-    <div class="prog-area">
+    <div class="prog-area" id="prog-area">
       <div class="prog-label" id="prog-label">Questão 1 de 10</div>
       <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
     </div>
@@ -174,7 +174,7 @@ var QUESTIONS = [
       'O narrador contou que a fada tinha uma varinha mágica.'
     ],
     correct: 2,
-    expl: 'A opção C usa travessão e reproduz literalmente a fala da fada — é discurso direto. As demais têm o narrador contando os fatos sem reproduzir falas (discurso indireto).'
+    expl: 'A opção correta usa travessão e reproduz literalmente a fala da fada — é discurso direto. As demais têm o narrador contando os fatos sem reproduzir falas (discurso indireto).'
   },
   {
     text: 'Qual das opções abaixo está no <strong>discurso indireto</strong>?',
@@ -185,7 +185,7 @@ var QUESTIONS = [
       '— Procure o sapato amanhã! — ordenou a rainha.'
     ],
     correct: 2,
-    expl: 'A opção C não tem travessão e o narrador conta o que Godofredo disse — é discurso indireto. As demais reproduzem literalmente as falas com travessão (discurso direto).'
+    expl: 'A opção correta não tem travessão e o narrador conta o que Godofredo disse — é discurso indireto. As demais reproduzem literalmente as falas com travessão (discurso direto).'
   },
   {
     text: '"A fada disse que <strong>aquele</strong> par de sapatos era para Josefina." Por que o texto usa "aquele" e não "este"?',
@@ -213,9 +213,22 @@ var QUESTIONS = [
 
 var current = 0, hits = 0, pts = 0, answered = false;
 
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function loadQuestion() {
   answered = false;
   var q = QUESTIONS[current];
+  embaralharAlternativas(q, 'opts', 'correct');
   document.getElementById('q-tag').textContent = 'QUESTÃO ' + (current+1);
   document.getElementById('q-text').innerHTML = q.text;
   document.getElementById('prog-label').textContent = 'Questão ' + (current+1) + ' de ' + QUESTIONS.length;

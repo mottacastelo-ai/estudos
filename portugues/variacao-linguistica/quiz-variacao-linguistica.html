@@ -107,9 +107,22 @@ var questions=[
   {text:'Respeitar a variação linguística significa:',quote:'',correct:0,opts:['Entender que todos os jeitos de falar têm valor e contexto próprio','Aceitar que só existe um português correto','Corrigir quem fala diferente de nós','Não aprender a forma padrão da língua'],exp:'Respeitar a variação linguística é reconhecer que cada forma de falar carrega história, cultura e identidade — nenhuma é superior a outra.'},
 ];
 var cur=0,score=0,hits=0,answered=false;
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function loadQ(){
   answered=false;
   var q=questions[cur];
+  embaralharAlternativas(q, 'opts', 'correct');
   document.getElementById('q-num').textContent='Questão '+(cur+1);
   document.getElementById('q-text').textContent=q.text;
   var qt=document.getElementById('q-quote');

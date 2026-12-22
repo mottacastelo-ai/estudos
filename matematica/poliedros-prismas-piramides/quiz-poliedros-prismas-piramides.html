@@ -359,6 +359,26 @@ let score = 0;
 let userAnswers = {};
 let current = 1;
 
+// Letra do gabarito de cada botão: a letra exibida muda ao embaralhar, esta não
+const letraOriginal = new Map();
+document.querySelectorAll('.opt-btn').forEach(b => letraOriginal.set(b, b.querySelector('.opt-letter').textContent));
+
+// Embaralha os botões de cada questão e reescreve as letras conforme a posição
+function embaralharBotoes() {
+  document.querySelectorAll('.opts').forEach(wrap => {
+    const botoes = Array.from(wrap.querySelectorAll('.opt-btn'));
+    for (let i = botoes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [botoes[i], botoes[j]] = [botoes[j], botoes[i]];
+    }
+    botoes.forEach((b, i) => {
+      b.querySelector('.opt-letter').textContent = 'ABCD'[i];
+      wrap.appendChild(b);
+    });
+  });
+}
+embaralharBotoes();
+
 function answer(btn, qNum, opt) {
   const q = document.getElementById('q' + qNum);
   const btns = q.querySelectorAll('.opt-btn');
@@ -377,8 +397,7 @@ function answer(btn, qNum, opt) {
   } else {
     btn.classList.add('wrong');
     btns.forEach(b => {
-      const letter = b.querySelector('.opt-letter').textContent;
-      if (letter === correct) b.classList.add('correct');
+      if (letraOriginal.get(b) === correct) b.classList.add('correct');
     });
     fb.className = 'feedback err show';
     fb.textContent = '❌ Incorreto. ' + answers[qNum].explanation;
@@ -433,6 +452,7 @@ function showResult() {
 function restart() {
   score = 0;
   userAnswers = {};
+  embaralharBotoes();
   current = 1;
   for (let i = 1; i <= 10; i++) {
     const card = document.getElementById('q' + i);

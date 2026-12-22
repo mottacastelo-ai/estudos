@@ -173,9 +173,22 @@ const questions = [
 ];
 
 let current=0,score=0,answered=false;
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function render(){
   if(current>=questions.length){showResult();return;}
   const q=questions[current];
+  embaralharAlternativas(q, 'opts', 'correct');
   document.getElementById('progressBar').style.width=(current/questions.length*100)+'%';
   let html=`<div class="question-card"><div class="q-num">Questão ${current+1} de ${questions.length}</div><div class="q-text">${q.q}</div><div class="options">`;
   q.opts.forEach((o,i)=>{html+=`<button class="opt-btn" id="opt${i}" onclick="answer(${i})">${o}</button>`;});

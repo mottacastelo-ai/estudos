@@ -96,13 +96,15 @@ var quizData = [
       "é uma região fechada, tem lados como segmentos de reta e seus lados se cruzam"
     ],
     ans: 0,
-    expl: "Correto! Um polígono é uma região fechada, cujos lados são segmentos de reta e não se cruzam entre si."
+    elogio: "Correto!",
+    expl: "Um polígono é uma região fechada, cujos lados são segmentos de reta e não se cruzam entre si."
   },
   {
     q: "Como é chamado o polígono com 7 lados?",
     opts: ["Hexágono","Heptágono","Octógono","Eneágono"],
     ans: 1,
-    expl: "Correto! O heptágono tem 7 lados. Hexa=6, hepta=7, octo=8, enea=9."
+    elogio: "Correto!",
+    expl: "O heptágono tem 7 lados. Hexa=6, hepta=7, octo=8, enea=9."
   },
   {
     q: "Em um polígono, os vértices são:",
@@ -113,7 +115,8 @@ var quizData = [
       "Cada um dos segmentos de reta que formam a figura"
     ],
     ans: 2,
-    expl: "Correto! Os vértices são os pontos de encontro de dois lados consecutivos. As diagonais são segmentos entre vértices não consecutivos, e os ângulos internos são formados por dois lados consecutivos."
+    elogio: "Correto!",
+    expl: "Os vértices são os pontos de encontro de dois lados consecutivos. As diagonais são segmentos entre vértices não consecutivos, e os ângulos internos são formados por dois lados consecutivos."
   },
   {
     q: "O triângulo equilátero tem:",
@@ -124,7 +127,8 @@ var quizData = [
       "Um lado com medida dobrada em relação aos outros dois"
     ],
     ans: 2,
-    expl: "Correto! Triângulo equilátero: os três lados têm a mesma medida. m(AB) = m(BC) = m(CA)."
+    elogio: "Correto!",
+    expl: "Triângulo equilátero: os três lados têm a mesma medida. m(AB) = m(BC) = m(CA)."
   },
   {
     q: "Um triângulo isósceles tem:",
@@ -135,13 +139,15 @@ var quizData = [
       "Um ângulo obtuso e dois lados paralelos"
     ],
     ans: 1,
-    expl: "Correto! O triângulo isósceles tem dois lados com a mesma medida. m(AB) ≅ m(CA), enquanto m(BC) é diferente."
+    elogio: "Correto!",
+    expl: "O triângulo isósceles tem dois lados com a mesma medida. m(AB) ≅ m(CA), enquanto m(BC) é diferente."
   },
   {
     q: "Como é classificado, quanto aos ângulos, um triângulo que tem os três ângulos agudos?",
     opts: ["Triângulo retângulo","Triângulo obtusângulo","Triângulo escaleno","Triângulo acutângulo"],
     ans: 3,
-    expl: "Correto! Triângulo acutângulo tem os três ângulos agudos. Retângulo tem um ângulo reto; obtusângulo tem um ângulo obtuso. Escaleno é classificação pelos lados, não pelos ângulos."
+    elogio: "Correto!",
+    expl: "Triângulo acutângulo tem os três ângulos agudos. Retângulo tem um ângulo reto; obtusângulo tem um ângulo obtuso. Escaleno é classificação pelos lados, não pelos ângulos."
   },
   {
     q: "São chamados de quadriláteros os polígonos que têm:",
@@ -152,7 +158,8 @@ var quizData = [
       "Quatro lados, quatro ângulos, três vértices e três diagonais"
     ],
     ans: 0,
-    expl: "Correto! Os quadriláteros têm exatamente 4 lados, 4 ângulos internos, 4 vértices e 2 diagonais."
+    elogio: "Correto!",
+    expl: "Os quadriláteros têm exatamente 4 lados, 4 ângulos internos, 4 vértices e 2 diagonais."
   },
   {
     q: "O paralelogramo é um quadrilátero cujos lados opostos são:",
@@ -163,19 +170,22 @@ var quizData = [
       "Sempre maiores que os lados adjacentes"
     ],
     ans: 1,
-    expl: "Correto! No paralelogramo, os lados opostos são paralelos e têm a mesma medida. Por isso ele se chama paralelogramo."
+    elogio: "Correto!",
+    expl: "No paralelogramo, os lados opostos são paralelos e têm a mesma medida. Por isso ele se chama paralelogramo."
   },
   {
     q: "No trapézio, os dois lados paralelos são chamados de:",
     opts: ["Vértices","Diagonais","Ângulos internos","Bases"],
     ans: 3,
-    expl: "Correto! No trapézio, os dois lados paralelos são as bases: base maior e base menor."
+    elogio: "Correto!",
+    expl: "No trapézio, os dois lados paralelos são as bases: base maior e base menor."
   },
   {
     q: "Qual paralelogramo tem quatro ângulos retos e os quatro lados com a mesma medida?",
     opts: ["Retângulo","Losango","Quadrado","Trapézio"],
     ans: 2,
-    expl: "Correto! O quadrado tem quatro ângulos retos E quatro lados com a mesma medida. O retângulo tem quatro ângulos retos mas dois pares de lados (não todos iguais). O losango tem quatro lados iguais mas não necessariamente ângulos retos."
+    elogio: "Correto!",
+    expl: "O quadrado tem quatro ângulos retos E quatro lados com a mesma medida. O retângulo tem quatro ângulos retos mas dois pares de lados (não todos iguais). O losango tem quatro lados iguais mas não necessariamente ângulos retos."
   }
 ];
 
@@ -183,8 +193,21 @@ var currentQ = 0;
 var quizScore = 0;
 var quizAnswered = false;
 
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function showQuestion() {
   var d = quizData[currentQ];
+  embaralharAlternativas(d, 'opts', 'ans');
   document.getElementById('q-num').textContent = 'QUESTÃO ' + (currentQ + 1);
   document.getElementById('q-text').textContent = d.q;
   document.getElementById('prog-label').textContent = 'Questão ' + (currentQ + 1) + ' de 10';
@@ -222,7 +245,7 @@ function checkAnswer(idx) {
 
   var fb = document.getElementById('feedback');
   fb.className = 'feedback ' + (correct ? 'correct' : 'wrong');
-  fb.innerHTML = '<span class="feedback-icon">' + (correct ? '✓' : '✗') + '</span>' + d.expl;
+  fb.innerHTML = '<span class="feedback-icon">' + (correct ? '✓' : '✗') + '</span>' + (correct ? d.elogio + ' ' : '') + d.expl;
   fb.style.display = 'block';
 
   var nextBtn = document.getElementById('next-btn');

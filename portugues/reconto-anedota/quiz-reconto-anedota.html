@@ -239,8 +239,21 @@ function initDots() {
   });
 }
 
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function renderQ() {
   var q = QUESTIONS[cur];
+  embaralharAlternativas(q, 'opts', 'correct');
   document.getElementById('q-num').textContent = 'Questão ' + (cur + 1);
   document.getElementById('q-text').innerHTML = q.text;
   document.getElementById('prog-text').textContent = 'Questão ' + (cur + 1) + ' de ' + QUESTIONS.length;

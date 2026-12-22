@@ -96,13 +96,15 @@ var QS = [
       "As plantas absorvem toda a água e a devolvem para o solo depois"
     ],
     ans: 1,
-    fb: "Correto! A evaporação é o processo pelo qual o Sol aquece a água e ela passa do estado líquido para o estado gasoso (vapor d'água), iniciando o ciclo da água."
+    elogio: "Correto!",
+    fb: "A evaporação é o processo pelo qual o Sol aquece a água e ela passa do estado líquido para o estado gasoso (vapor d'água), iniciando o ciclo da água."
   },
   {
     q: "Como se chama o processo em que o vapor d'água sobe, encontra regiões mais frias e forma nuvens?",
     opts: ["Precipitação", "Infiltração", "Condensação", "Escoamento superficial"],
     ans: 2,
-    fb: "Exato! A condensação acontece quando o vapor d'água resfria e volta ao estado líquido, formando as gotículas que compõem as nuvens."
+    elogio: "Exato!",
+    fb: "A condensação acontece quando o vapor d'água resfria e volta ao estado líquido, formando as gotículas que compõem as nuvens."
   },
   {
     q: "O termo 'precipitação' no ciclo da água se refere a qual fenômeno?",
@@ -113,13 +115,15 @@ var QS = [
       "A água dos oceanos e rios que se transforma em vapor pelo calor"
     ],
     ans: 1,
-    fb: "Correto! Precipitação é o nome dado à chuva, neve ou granizo que cai das nuvens quando as gotículas ficam pesadas demais para se manter suspensas."
+    elogio: "Correto!",
+    fb: "Precipitação é o nome dado à chuva, neve ou granizo que cai das nuvens quando as gotículas ficam pesadas demais para se manter suspensas."
   },
   {
     q: "Como se chama o processo em que a água da chuva penetra no solo e pode formar reservatórios subterrâneos?",
     opts: ["Escoamento superficial", "Transpiração das plantas", "Condensação", "Infiltração"],
     ans: 3,
-    fb: "Isso mesmo! A infiltração é a penetração da água no solo. Essa água pode chegar a reservatórios subterrâneos chamados aquíferos ou surgir em nascentes."
+    elogio: "Isso mesmo!",
+    fb: "A infiltração é a penetração da água no solo. Essa água pode chegar a reservatórios subterrâneos chamados aquíferos ou surgir em nascentes."
   },
   {
     q: "Onde está armazenada a maior parte da água doce do planeta?",
@@ -130,7 +134,8 @@ var QS = [
       "Nos oceanos e mares"
     ],
     ans: 2,
-    fb: "Correto! Cerca de 77,2% da água doce do planeta está nas geleiras e calotas polares. Nos aquíferos subterrâneos está 22,4%, e rios, lagos e pântanos abrigam menos de 1% da água doce."
+    elogio: "Correto!",
+    fb: "Cerca de 77,2% da água doce do planeta está nas geleiras e calotas polares. Nos aquíferos subterrâneos está 22,4%, e rios, lagos e pântanos abrigam menos de 1% da água doce."
   },
   {
     q: "A água doce disponível em rios e lagos representa qual parte da água do planeta?",
@@ -141,7 +146,8 @@ var QS = [
       "Aproximadamente um quarto — há muitos rios e lagos distribuídos pelo mundo"
     ],
     ans: 2,
-    fb: "Correto! A água doce acessível em rios e lagos é uma parcela mínima de toda a água do planeta. Para ter ideia: de cada 40 copos de água do planeta, apenas 1 seria de água doce — por isso é tão importante conservar este recurso."
+    elogio: "Correto!",
+    fb: "A água doce acessível em rios e lagos é uma parcela mínima de toda a água do planeta. Para ter ideia: de cada 40 copos de água do planeta, apenas 1 seria de água doce — por isso é tão importante conservar este recurso."
   },
   {
     q: "Como as plantas participam do ciclo da água?",
@@ -152,7 +158,8 @@ var QS = [
       "Causam precipitação ao liberar grandes quantidades de vapor pelas raízes"
     ],
     ans: 1,
-    fb: "Correto! A transpiração das plantas é o processo pelo qual as plantas liberam vapor d'água pelas folhas, contribuindo para a umidade da atmosfera e o ciclo da água."
+    elogio: "Correto!",
+    fb: "A transpiração das plantas é o processo pelo qual as plantas liberam vapor d'água pelas folhas, contribuindo para a umidade da atmosfera e o ciclo da água."
   },
   {
     q: "O que é o escoamento superficial no ciclo da água?",
@@ -163,13 +170,15 @@ var QS = [
       "O vapor d'água que sobe na atmosfera e condensa formando nuvens"
     ],
     ans: 2,
-    fb: "Certo! O escoamento superficial é o movimento da água pela superfície do solo, alimentando rios, lagos e outros corpos d'água."
+    elogio: "Certo!",
+    fb: "O escoamento superficial é o movimento da água pela superfície do solo, alimentando rios, lagos e outros corpos d'água."
   },
   {
     q: "Onde está a maior parte da água do planeta Terra?",
     opts: ["Nos aquíferos subterrâneos", "Nas geleiras dos polos", "Nos oceanos — água salgada", "Nos rios e lagos"],
     ans: 2,
-    fb: "Exato! Cerca de 3/4 da superfície do planeta é coberta por água, mas a maior parte é água salgada dos oceanos. A água doce representa apenas uma pequena fração."
+    elogio: "Exato!",
+    fb: "Cerca de 3/4 da superfície do planeta é coberta por água, mas a maior parte é água salgada dos oceanos. A água doce representa apenas uma pequena fração."
   },
   {
     q: "Qual é a ordem correta das principais etapas do ciclo da água?",
@@ -180,7 +189,8 @@ var QS = [
       "Infiltração → Precipitação → Evaporação → Condensação"
     ],
     ans: 1,
-    fb: "Perfeito! O ciclo começa com a evaporação (Sol aquece a água), o vapor sobe e passa pela condensação (forma nuvens), depois ocorre a precipitação (chuva/neve) e por fim a infiltração no solo."
+    elogio: "Perfeito!",
+    fb: "O ciclo começa com a evaporação (Sol aquece a água), o vapor sobe e passa pela condensação (forma nuvens), depois ocorre a precipitação (chuva/neve) e por fim a infiltração no solo."
   }
 ];
 
@@ -232,7 +242,7 @@ function answer(origIdx) {
   if (correct) { score++; document.getElementById('score-badge').textContent = score + ' ponto' + (score > 1 ? 's' : ''); }
   fb.className = 'feedback ' + (correct ? 'correct' : 'wrong');
   document.getElementById('fb-icon').textContent = correct ? '✓' : '✗';
-  document.getElementById('fb-text').textContent = q.fb;
+  document.getElementById('fb-text').textContent = correct ? q.elogio + ' ' + q.fb : q.fb;
   fb.style.display = 'flex';
   var nxt = document.getElementById('next-btn');
   nxt.textContent = cur < QS.length - 1 ? 'Próxima questão →' : 'Ver resultado';
@@ -305,8 +315,9 @@ load(0);
 
   var _capturedScore = null;
   function showBtn() {
+    if (typeof window._sabendoScoreInternal !== "number") return;
     if (btn.style.display === "none") {
-      _capturedScore = (typeof window._sabendoScoreInternal === "number") ? Math.round(window._sabendoScoreInternal) : null;
+      _capturedScore = Math.round(window._sabendoScoreInternal);
       btn.style.display = "block";
     }
   }

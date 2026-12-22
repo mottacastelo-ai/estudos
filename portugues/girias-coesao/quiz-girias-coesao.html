@@ -166,8 +166,21 @@ var QUESTIONS = [
 
 var currentQ = 0, quizScore = 0, quizLog = [];
 
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function renderQuestion() {
   var q = QUESTIONS[currentQ];
+  embaralharAlternativas(q, 'opts', 'ans');
   document.getElementById('prog-label').textContent = 'Questão '+(currentQ+1)+' de '+QUESTIONS.length;
   document.getElementById('prog-fill').style.width = (currentQ/QUESTIONS.length*100)+'%';
   document.getElementById('q-number').textContent = 'QUESTÃO '+(currentQ+1);

@@ -106,7 +106,8 @@ var QUESTIONS = [
       'Um poema que deve ser lido em voz alta para fazer sentido.'
     ],
     correct: 0,
-    feedback: 'Correto! O poema visual é diferente do poema tradicional: o autor usa palavras e imagens e estabelece uma relação de sentido entre elas.'
+    elogio: 'Correto!',
+    feedback: 'O poema visual é diferente do poema tradicional: o autor usa palavras e imagens e estabelece uma relação de sentido entre elas.'
   },
   {
     q: 'Em que o poema visual se diferencia do poema tradicional?',
@@ -117,7 +118,8 @@ var QUESTIONS = [
       'O poema visual não pode ter rimas, ao contrário do poema tradicional.'
     ],
     correct: 1,
-    feedback: 'Exato! No poema visual, a disposição das palavras forma imagens que têm relação de sentido com o texto — isso o diferencia do poema tradicional, composto de versos e estrofes.'
+    elogio: 'Exato!',
+    feedback: 'No poema visual, a disposição das palavras forma imagens que têm relação de sentido com o texto — isso o diferencia do poema tradicional, composto de versos e estrofes.'
   },
   {
     q: 'O que é uma onomatopeia?',
@@ -128,7 +130,8 @@ var QUESTIONS = [
       'Um sinal de pontuação usado para indicar surpresa.'
     ],
     correct: 2,
-    feedback: 'Isso mesmo! A onomatopeia é uma palavra que imita ou representa um som, como "zzz" para o som de dormir.'
+    elogio: 'Isso mesmo!',
+    feedback: 'A onomatopeia é uma palavra que imita ou representa um som, como "zzz" para o som de dormir.'
   },
   {
     q: 'No poema "Canção para ninar gato com insônia", as palavras "ron ron ron" estão dispostas em espiral. Que imagem essa disposição forma?',
@@ -139,7 +142,8 @@ var QUESTIONS = [
       'Uma cobra enroscada pronta para atacar.'
     ],
     correct: 2,
-    feedback: 'Correto! A espiral formada pelas palavras "ron ron ron" representa um gato enrolado dormindo — é a relação de sentido entre as palavras e a imagem no poema visual.'
+    elogio: 'Correto!',
+    feedback: 'A espiral formada pelas palavras "ron ron ron" representa um gato enrolado dormindo — é a relação de sentido entre as palavras e a imagem no poema visual.'
   },
   {
     q: 'Ainda no poema do gato, qual onomatopeia representa o som de dormir?',
@@ -150,7 +154,8 @@ var QUESTIONS = [
       'xiu xiu'
     ],
     correct: 2,
-    feedback: 'Certo! A onomatopeia "zzz" representa o som de dormir. Junto com "ron ron ron", ela está presente no poema do gato de Sérgio Capparelli.'
+    elogio: 'Certo!',
+    feedback: 'A onomatopeia "zzz" representa o som de dormir. Junto com "ron ron ron", ela está presente no poema do gato de Sérgio Capparelli.'
   },
   {
     q: 'O poema "Canção para ninar gato com insônia" sugere movimento ou imobilidade? Por quê?',
@@ -161,7 +166,8 @@ var QUESTIONS = [
       'Imobilidade, porque o poema foi escrito por um único autor.'
     ],
     correct: 2,
-    feedback: 'Correto! O poema sugere imobilidade: a espiral de palavras forma a imagem de um gato enrolado e quieto, com o som de sono — "zzz".'
+    elogio: 'Correto!',
+    feedback: 'O poema sugere imobilidade: a espiral de palavras forma a imagem de um gato enrolado e quieto, com o som de sono — "zzz".'
   },
   {
     q: 'No poema "zig e zag saíram...", quais palavras se repetem para formar a imagem de dois peixes?',
@@ -172,7 +178,8 @@ var QUESTIONS = [
       'zig zig e zag zag zag'
     ],
     correct: 1,
-    feedback: 'Certo! As palavras "zig" e "zag" se repetem e, dispostas na página, formam a imagem de dois peixes — essa é a relação entre palavras e imagem no poema visual.'
+    elogio: 'Certo!',
+    feedback: 'As palavras "zig" e "zag" se repetem e, dispostas na página, formam a imagem de dois peixes — essa é a relação entre palavras e imagem no poema visual.'
   },
   {
     q: 'O que os peixes "zig" e "zag" fazem ao final do poema?',
@@ -183,7 +190,8 @@ var QUESTIONS = [
       'Somem no horizonte sem chegar a uma conclusão.'
     ],
     correct: 3,
-    feedback: 'Exato! No poema, os peixes "sumiram no horizonte sem chegar à conclusão" — eles saíram "sem direção" e nunca chegaram a um acordo sobre o caminho.'
+    elogio: 'Exato!',
+    feedback: 'No poema, os peixes "sumiram no horizonte sem chegar à conclusão" — eles saíram "sem direção" e nunca chegaram a um acordo sobre o caminho.'
   },
   {
     q: 'O poema "zig e zag saíram..." sugere principalmente:',
@@ -194,7 +202,8 @@ var QUESTIONS = [
       'Imobilidade, porque os peixes não chegam a lugar nenhum.'
     ],
     correct: 2,
-    feedback: 'Correto! O poema sugere movimento em zigue-zague: as palavras "zig" e "zag" alternadas formam visualmente esse movimento ondulado dos peixes.'
+    elogio: 'Correto!',
+    feedback: 'O poema sugere movimento em zigue-zague: as palavras "zig" e "zag" alternadas formam visualmente esse movimento ondulado dos peixes.'
   },
   {
     q: 'Qual das frases abaixo é uma fala de um dos peixes no poema "zig e zag saíram..."?',
@@ -205,7 +214,8 @@ var QUESTIONS = [
       '"saímos sem destino"'
     ],
     correct: 0,
-    feedback: 'Certo! Uma fala dos peixes é "é por aqui" e a outra é "por aqui, não" — os dois peixes discordam sobre a direção, o que explica o zigue-zague sem conclusão.'
+    elogio: 'Certo!',
+    feedback: 'Uma fala dos peixes é "é por aqui" e a outra é "por aqui, não" — os dois peixes discordam sobre a direção, o que explica o zigue-zague sem conclusão.'
   }
 ];
 
@@ -213,8 +223,21 @@ var currentQ = 0;
 var acertos = 0;
 var answered = false;
 
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function renderQuestion() {
   var q = QUESTIONS[currentQ];
+  embaralharAlternativas(q, 'opts', 'correct');
   document.getElementById('prog-label').textContent = 'Questão ' + (currentQ+1) + ' de ' + QUESTIONS.length;
   document.getElementById('prog-fill').style.width = ((currentQ / QUESTIONS.length) * 100) + '%';
   document.getElementById('q-number').textContent = 'Questão ' + (currentQ+1);
@@ -250,7 +273,7 @@ function selectAnswer(idx) {
   var fb = document.getElementById('feedback-box');
   fb.className = 'feedback ' + (isCorrect ? 'correct' : 'wrong');
   document.getElementById('fb-icon').textContent = isCorrect ? '✓' : '✗';
-  document.getElementById('fb-text').textContent = q.feedback;
+  document.getElementById('fb-text').textContent = isCorrect ? q.elogio + ' ' + q.feedback : q.feedback;
   fb.style.display = 'flex';
   var nextBtn = document.getElementById('next-btn');
   nextBtn.style.display = 'block';

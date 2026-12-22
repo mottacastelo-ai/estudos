@@ -69,7 +69,7 @@ const questions = [
       "A uniformidade dos costumes em todo o território nacional"
     ],
     correct: 1,
-    fb: "Pluralidade cultural é exatamente isso: a existência de muitos grupos étnico-culturais com diferentes hábitos, formas de falar e manifestações culturais — o que torna o Brasil um país plural!"
+    fb: "Pluralidade cultural é a existência de muitos grupos étnico-culturais com diferentes hábitos, formas de falar e manifestações culturais — o que torna o Brasil um país plural!"
   },
   {
     q: "O Festival Folclórico de Parintins acontece em qual estado?",
@@ -154,9 +154,22 @@ const questions = [
 
 let current = 0, score = 0, answered = false;
 
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function render() {
   if (current >= questions.length) { showResult(); return; }
   const q = questions[current];
+  embaralharAlternativas(q, 'opts', 'correct');
   document.getElementById('progressBar').style.width = (current / questions.length * 100) + '%';
   let html = `<div class="question-card">
     <div class="q-num">Questão ${current+1} de ${questions.length}</div>

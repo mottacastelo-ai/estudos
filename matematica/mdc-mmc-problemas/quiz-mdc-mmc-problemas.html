@@ -345,9 +345,28 @@ const feedbacks = [
 let score = 0;
 let currentQ = 0;
 
+// Botões na ordem original (a do optIdx), guardados antes de embaralhar
+const botoesOriginais = Array.from(document.querySelectorAll('.q-card'), card => Array.from(card.querySelectorAll('.opt-btn')));
+
+// Embaralha os botões de cada questão e reescreve as letras conforme a posição
+function embaralharBotoes() {
+  botoesOriginais.forEach(originais => {
+    const wrap = originais[0].parentElement;
+    const botoes = originais.slice();
+    for (let i = botoes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [botoes[i], botoes[j]] = [botoes[j], botoes[i]];
+    }
+    botoes.forEach((b, i) => {
+      b.querySelector('.opt-letter').textContent = 'ABCD'[i];
+      wrap.appendChild(b);
+    });
+  });
+}
+embaralharBotoes();
+
 function answer(qIdx, optIdx, isCorrect) {
-  const card = document.getElementById('q' + qIdx);
-  const buttons = card.querySelectorAll('.opt-btn');
+  const buttons = botoesOriginais[qIdx];
   buttons.forEach(b => b.disabled = true);
   buttons[optIdx].classList.add(isCorrect ? 'correct' : 'wrong');
   if (!isCorrect) {
@@ -379,11 +398,11 @@ function nextQ(n) {
   currentQ = n;
   document.getElementById('qNum').textContent = n + 1;
   const pct = ((n) / 10) * 100;
-  window.sabendoScore = Math.round(pct * 100);
   document.getElementById('progFill').style.width = pct + '%';
 }
 
 function showResult() {
+  window.sabendoScore = Math.round(score / 10 * 100);
   document.getElementById('q9').classList.remove('active');
   document.getElementById('progFill').style.width = '100%';
   const result = document.getElementById('result');
@@ -402,6 +421,7 @@ function showResult() {
 
 function resetQuiz() {
   score = 0; currentQ = 0;
+  embaralharBotoes();
   document.getElementById('scoreLabel').textContent = '0';
   document.getElementById('qNum').textContent = '1';
   document.getElementById('progFill').style.width = '0%';

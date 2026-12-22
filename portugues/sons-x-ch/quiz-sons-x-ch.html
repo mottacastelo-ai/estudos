@@ -133,13 +133,15 @@ var QUESTIONS = [
       "Sim, o X sempre tem o som de /z/ como em exemplo"
     ],
     correct: 1,
-    feedback: "Correto! O livro afirma: 'A letra X representa sons diferentes'. Ela pode ter os sons de /ks/, /sh/ (igual ao dígrafo CH), /z/ e /ss/."
+    elogio: "Correto!",
+    feedback: "O livro afirma: 'A letra X representa sons diferentes'. Ela pode ter os sons de /ks/, /sh/ (igual ao dígrafo CH), /z/ e /ss/."
   },
   {
     q: "Em qual das palavras abaixo o X tem o MESMO SOM do dígrafo CH?",
     opts: ["exato", "táxi", "peixe", "máximo"],
     correct: 2,
-    feedback: "Certo! Em 'peixe', o X tem o som de /sh/, exatamente o mesmo som do dígrafo CH. O ditongo 'ei' antes do X explica essa pronúncia."
+    elogio: "Certo!",
+    feedback: "Em 'peixe', o X tem o som de /sh/, exatamente o mesmo som do dígrafo CH. O ditongo 'ei' antes do X explica essa pronúncia."
   },
   {
     q: "Qual é a regra para usar X com som de CH depois de um ditongo?",
@@ -150,7 +152,8 @@ var QUESTIONS = [
       "Não existe regra para ditongo — é sempre aleatório"
     ],
     correct: 0,
-    feedback: "Perfeito! A regra é: depois de ditongo, o X tem o mesmo som do dígrafo CH. Exemplos do livro: eixo (ei), caixa (ai), peixe (ei), faixa (ai), deixou (ei)."
+    elogio: "Perfeito!",
+    feedback: "A regra é: depois de ditongo, o X tem o mesmo som do dígrafo CH. Exemplos do livro: eixo (ei), caixa (ai), peixe (ei), faixa (ai), deixou (ei)."
   },
   {
     q: "Em 'enxame', por que se usa X e não CH?",
@@ -161,19 +164,22 @@ var QUESTIONS = [
       "Porque é uma exceção à regra geral"
     ],
     correct: 1,
-    feedback: "Exato! Uma das regras do livro: depois de EN-, usa-se X. Outros exemplos: enxaguar, enxaqueca, enxugar, enxoval."
+    elogio: "Exato!",
+    feedback: "Uma das regras do livro: depois de EN-, usa-se X. Outros exemplos: enxaguar, enxaqueca, enxugar, enxoval."
   },
   {
     q: "Em qual das palavras abaixo o X tem o som de /ks/ (como em táxi)?",
     opts: ["peixe", "exato", "axila", "máximo"],
     correct: 2,
-    feedback: "Correto! Em 'axila', o X tem o som de /ks/, como em táxi. Esse é um dos 4 sons que a letra X pode representar."
+    elogio: "Correto!",
+    feedback: "Em 'axila', o X tem o som de /ks/, como em táxi. Esse é um dos 4 sons que a letra X pode representar."
   },
   {
     q: "Em qual das palavras o X tem o som de /z/ (como em exemplo)?",
     opts: ["máximo", "caixa", "axila", "exato"],
     correct: 3,
-    feedback: "Certo! Em 'exato', assim como em 'exemplo', o X tem o som de /z/. Outros exemplos: exercício, êxito."
+    elogio: "Certo!",
+    feedback: "Em 'exato', assim como em 'exemplo', o X tem o som de /z/. Outros exemplos: exercício, êxito."
   },
   {
     q: "Por que 'enchente' se escreve com CH e não com X?",
@@ -184,13 +190,15 @@ var QUESTIONS = [
       "Porque CH é mais comum que X nessa posição"
     ],
     correct: 2,
-    feedback: "Muito bem! A regra do livro: quando a palavra derivada usa CH, mantém-se o CH. 'Enchente' deriva de 'encher' (que tem CH), então usa-se CH, não X."
+    elogio: "Muito bem!",
+    feedback: "A regra do livro: quando a palavra derivada usa CH, mantém-se o CH. 'Enchente' deriva de 'encher' (que tem CH), então usa-se CH, não X."
   },
   {
     q: "Qual ditongo aparece ANTES do X na palavra 'peixe'?",
     opts: ["ai", "ou", "ei", "oi"],
     correct: 2,
-    feedback: "Correto! O ditongo 'ei' aparece antes do X em 'peixe'. Por isso o X tem som de CH. O mesmo vale para: eixo (ei), deixou (ei)."
+    elogio: "Correto!",
+    feedback: "O ditongo 'ei' aparece antes do X em 'peixe'. Por isso o X tem som de CH. O mesmo vale para: eixo (ei), deixou (ei)."
   },
   {
     q: "Em qual grupo a palavra 'faixa' se encaixa segundo as regras do livro?",
@@ -201,13 +209,15 @@ var QUESTIONS = [
       "X com som de /ss/, como em auxílio"
     ],
     correct: 1,
-    feedback: "Perfeito! 'Faixa' tem o ditongo AI antes do X, então o X tem o mesmo som do dígrafo CH. Regra: depois de ditongo, X = CH."
+    elogio: "Perfeito!",
+    feedback: "'Faixa' tem o ditongo AI antes do X, então o X tem o mesmo som do dígrafo CH. Regra: depois de ditongo, X = CH."
   },
   {
     q: "Em qual das palavras o X tem o som de /ss/ (como em auxílio)?",
     opts: ["exercício", "caixa", "máximo", "enxame"],
     correct: 2,
-    feedback: "Correto! Em 'máximo', o X tem o som de /ss/. Outros exemplos com esse som: próximo, auxílio. São 4 sons possíveis para o X: /ks/, /sh/ (CH), /z/ e /ss/."
+    elogio: "Correto!",
+    feedback: "Em 'máximo', o X tem o som de /ss/. Outros exemplos com esse som: próximo, auxílio. São 4 sons possíveis para o X: /ks/, /sh/ (CH), /z/ e /ss/."
   }
 ];
 
@@ -220,8 +230,21 @@ function init() {
   render();
 }
 
+// Embaralha as alternativas e atualiza o índice da correta
+function embaralharAlternativas(q, campoOpcoes, campoCorreta) {
+  var originais = q[campoOpcoes];
+  var ordem = originais.map(function(_, i) { return i; });
+  for (var i = ordem.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+  }
+  q[campoOpcoes] = ordem.map(function(k) { return originais[k]; });
+  q[campoCorreta] = ordem.indexOf(q[campoCorreta]);
+}
+
 function render() {
   var q = QUESTIONS[current];
+  embaralharAlternativas(q, 'opts', 'correct');
   document.getElementById('q-num').textContent = 'QUESTÃO ' + (current + 1);
   document.getElementById('q-text').textContent = q.q;
   document.getElementById('prog-label').textContent = 'Questão ' + (current + 1) + ' de ' + QUESTIONS.length;
@@ -259,9 +282,10 @@ function answer(idx) {
   if (!correct) btns[q.correct].classList.add('correct');
 
   var fb = document.getElementById('feedback');
+  fb.style.display = '';
   fb.className = 'feedback ' + (correct ? 'correct' : 'wrong');
   document.getElementById('fb-icon').textContent = correct ? '✓' : '✗';
-  document.getElementById('fb-text').textContent = q.feedback;
+  document.getElementById('fb-text').textContent = correct ? q.elogio + ' ' + q.feedback : q.feedback;
 
   if (correct) score++;
   document.getElementById('score-display').textContent = 'Pontuação: ' + score;
