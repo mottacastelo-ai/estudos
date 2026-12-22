@@ -42,7 +42,7 @@ A instrução precisa ser clara e a resposta precisa ser possível com o que foi
 > 2. **Foi ensinado?** O conceito necessário está em `conceitos_chave` ou `termos_tecnicos` do JSON (a HQ do tema cobre todos eles)? Aponte onde. Detalhe decorado da história ou do livro ("quem chegou primeiro") não vale.
 > 3. **A tela não entrega?** Uma criança que **nunca estudou o tema** acertaria só comparando palavras, números, cores, medidas ou posições? Se sim, a atividade está reprovada.
 
-As três respostas precisam ser: sim, sim e "não acertaria". Se uma falhar, redesenhar antes de gerar o HTML.
+As três respostas precisam ser: sim, sim e "não acertaria". Se uma falhar em qualquer item, redesenhar antes de gerar o HTML.
 
 ### Exemplos
 
@@ -60,7 +60,7 @@ As três respostas precisam ser: sim, sim e "não acertaria". Se uma falhar, red
 - **Só depois da tentativa:** regra que resolve a questão, medida pedida, classificação do item, explicação.
 - **Pistas:** só quando a criança pede ou erra, da mais leve à mais forte. A última pode mostrar o caminho, nunca a resposta pronta.
 
-**Não é vazamento:** a evidência estar no texto ou na cena quando a habilidade é justamente ler, observar, medir ou calcular (interpretação de texto, leitura de gráfico, conta). A criança ainda precisa trabalhar o dado.
+**Não é vazamento:** a evidência estar no texto ou na cena quando a habilidade é justamente ler, observar, medir ou calcular (interpretação de texto, leitura de gráfico, conta). A criança ainda precisa trabalhar o dado: se o rótulo da peça for igual à meta, ou a regra estiver ao lado, volta a ser vazamento.
 
 ### Regras por tipo de atividade
 
@@ -75,7 +75,7 @@ As três respostas precisam ser: sim, sim e "não acertaria". Se uma falhar, red
 | Treino | O enunciado não mostra a regra nem a medida que resolve o exercício. |
 | Simulador / Construtor / Investigador | Medida, regra e resultado ocultos até a tentativa, inclusive em `aria-label`. |
 
-**Feedback:** o de erro explica o conceito e nunca elogia ("Correto!", "Exato!"). O elogio fica só no acerto. Explicações não citam a posição da opção, porque a ordem muda.
+**Feedback:** toda atividade diz qual item errou e por quê. O de erro explica o conceito e nunca elogia ("Correto!", "Exato!"). O elogio fica só no acerto. Explicações não citam a posição da opção, porque a ordem muda.
 
 ---
 
@@ -92,7 +92,7 @@ Todo tema precisa de pelo menos uma atividade de **manipular, simular, investiga
 
 **Requisitos:**
 
-1. A ação muda a cena, e **a consequência mostra o erro** antes de qualquer texto explicar.
+1. A ação muda a cena, e **o resultado do teste mostra o erro** (transborda, falta, erra o alvo) antes de qualquer texto explicar. A criança pode tentar de novo.
 2. Trata um **erro comum** do conteúdo, com feedback específico para ele.
 3. A resposta (medida, regra, classificação) só aparece depois da tentativa.
 4. Os desafios variam a cada partida e ficam mais difíceis aos poucos.

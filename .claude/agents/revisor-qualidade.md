@@ -41,19 +41,23 @@ Auditar todos os arquivos de um tema recém-criado e retornar relatório de conf
 
 ### 3b. Teste de Coerência (crítico)
 
-Aplicar a **todas** as atividades, inclusive quiz. Abrir o HTML/JS e, em cada atividade, conferir pelo menos 3 itens (todos, se houver menos de 3), respondendo:
+Aplicar a **todas** as atividades, inclusive quiz. Abrir o HTML/JS e, em cada atividade, conferir **todos os itens** de listas fixas (ou cada tipo de desafio, se forem sorteados). Partes de criação livre, sem resposta certa, só passam pela primeira pergunta. Um único item com falha crítica reprova a atividade. Responder:
 
 - [ ] **Instrução clara:** o enunciado diz o que fazer e qual relação usar, sem regra escondida nem posição ou cor arbitrária? Se não → `tipo: "criterio_implicito"`, `severidade: "critica"`.
 - [ ] **Foi ensinado:** o conceito necessário está em `conceitos_esperados`, `termos_tecnicos_esperados` ou no `hq-[slug]-prompt.md`? Se não, ou se depende de um detalhe decorado do livro → `tipo: "conteudo_nao_ensinado"`, `severidade: "critica"`.
-- [ ] **A tela não entrega:** uma criança que **nunca estudou o tema** erraria ou teria de adivinhar? Se ela acertaria só comparando palavras, números, cores, medidas ou posições → `tipo: "resposta_na_tela"`, `severidade: "critica"`.
+- [ ] **A tela não entrega:** uma criança que **nunca estudou o tema** erraria ou teria de adivinhar? Se a própria tela lhe dá a solução, bastando comparar palavras, números, cores, medidas ou posições → `tipo: "resposta_na_tela"`, `severidade: "critica"`.
 
 **Exemplos de FALHA por `resposta_na_tela`:**
 - O treino mostra "120° — maior que 90°" e pergunta se o ângulo é agudo, reto ou obtuso, com a regra escrita ao lado
 - O item a classificar traz o nome da categoria (ex.: "correr (verbo de ação)" para a caixa "Verbos")
 - Uma dica ou legenda visível desde o início contém a regra que resolve a questão
-- A medida ou o resultado pedido aparece enquanto a criança ainda manipula a peça
+- A medida ou o resultado pedido aparece enquanto a criança ainda manipula a peça, ou o rótulo da peça é igual à meta ("encha até 500 mL" com "500 mL" escrito na marca)
 
-**Não é falha:** o dado estar no texto, gráfico ou cena quando a habilidade é ler, observar, medir ou calcular; pista que só aparece depois de um pedido ou de um erro.
+**Mapa mental:** o enunciado diz qual relação ligar, e o texto de um lado não repete a palavra do outro. Cores por nível e botão "Ver gabarito" do modelo canônico não são falha.
+
+**Pergunta fácil demais:** se dá para acertar com conhecimento do dia a dia, sem que a tela entregue, não é falha crítica. Registrar em sugestões para trocar por outra que exija o conceito.
+
+**Não é falha:** o dado estar no texto, gráfico ou cena quando ler, observar, medir ou calcular é **a habilidade do tema** (se a regra que resolve estiver junto, volta a ser falha); pista que só aparece depois de um pedido ou de um erro.
 
 Registrar em `teste_coerencia` uma linha por atividade, dizendo como quem não estudou responderia. Qualquer falha bloqueia a aprovação (`aprovado: false`), com arquivo, item exato e sugestão de redesenho.
 
@@ -79,7 +83,7 @@ Aplicar a **todas as atividades** que apresentem alternativas, opções ou categ
 **3c-4 — Ordem fixa das alternativas favorece adivinhação**
 - [ ] A alternativa correta aparece sempre na mesma posição (ex: sempre a 2ª, sempre a última)?
 - [ ] As alternativas são embaralhadas a cada render (`shuffle`) ou têm ordem fixa no código?
-- Se ordem fixa E padrão detectável → `tipo: "vazamento_posicao"`, `severidade: "alta"`. Ação: implementar embaralhamento no load.
+- Se a ordem é fixa, mesmo sem padrão evidente (exceções na 3e) → `tipo: "vazamento_posicao"`, `severidade: "alta"`. Ação: implementar embaralhamento no load.
 
 **3c-5 — Gabarito ou texto de resposta visível antes da interação**
 - [ ] Existe algum elemento com o gabarito (resposta certa, feedback "Correto!", índice da alternativa correta) que esteja no DOM com `display:none` mas cujo conteúdo seja legível via inspeção antes de o aluno interagir?
@@ -95,21 +99,23 @@ Aplicar a **todas as atividades** que apresentem alternativas, opções ou categ
 
 **Critério de falha da seção 3c:**
 Qualquer item com severidade "critica" → `aprovado: false` imediatamente.
-Dois ou mais itens com severidade "alta" → `aprovado: false`.
+Itens com severidade "alta" seguem o critério de aprovação no fim deste arquivo.
 
 ### 3d. Atividade mão na massa (crítico)
 
 - [ ] Existe ao menos uma atividade de manipular, simular, investigar ou construir? Quiz, mapa mental, verdadeiro ou falso, flashcards, memória, caça-palavras, lacunas e arrastar/classificar em caixas **não contam**.
-- [ ] A ação da criança muda a cena e a consequência aparece **antes** da explicação?
+- [ ] A ação da criança muda a cena, e o **resultado do teste** aparece nela (transborda, falta, erra o alvo) **antes** da explicação, com chance de tentar de novo? Só mover a peça ou trocar pelo gabarito não conta.
 - [ ] A medida, regra ou resposta fica oculta até a tentativa (inclusive em texto acessível, como `aria-label`)?
 - [ ] O feedback distingue o tipo de erro, em vez de só dizer "tente de novo"?
+
+Os três últimos itens valem só para a atividade candidata a mão na massa. Conferir nela também: desafios variam a cada partida, há opção sem arrasto (botões ou teclado), som silenciável e `prefers-reduced-motion`; falta de um deles → `tipo: "design_inconsistente"`, `severidade: "media"`.
 
 Sem nenhuma atividade que atenda aos dois primeiros itens → `tipo: "mao_na_massa_ausente"`, `severidade: "critica"`. Falha no terceiro → `resposta_na_tela`. Falha no quarto → `tipo: "feedback_generico"`, `severidade: "media"`.
 
 ### 3e. Feedback e alternativas (alta)
 
-- [ ] O feedback de erro explica o conceito **sem elogiar** ("Correto!", "Exato!", "Isso!" para quem errou)? Se não → `tipo: "elogio_no_erro"`, `severidade: "alta"`.
-- [ ] As alternativas são embaralhadas a cada partida, e nenhuma explicação cita a posição ("a segunda opção")? Se não → `tipo: "vazamento_posicao"`, `severidade: "alta"`.
+- [ ] O feedback de erro explica o conceito **sem elogiar** ("Correto!", "Exato!", "Isso!" para quem errou)? Vale também para a tela final com nota baixa. Se elogia → `tipo: "elogio_no_erro"`, `severidade: "alta"`. Se não elogia, mas também não explica → `tipo: "feedback_generico"`, `severidade: "media"`.
+- [ ] As alternativas de quiz e as fichas a ordenar são embaralhadas a cada partida (inclusive em "jogar de novo"), e nenhuma explicação cita a posição ("a segunda opção")? Se não → `tipo: "vazamento_posicao"`, `severidade: "alta"`. Exceção: caixas de destino e categorias com ordem natural (agudo, reto, obtuso) podem ficar fixas, desde que a sequência das perguntas mude.
 
 ### 4. Gamificação (alta)
 - [ ] Toda atividade HTML tem sistema de pontuação?
@@ -167,7 +173,7 @@ Para cada conceito que envolva cálculo, algoritmo ou método nas 4 páginas:
   "aprovado": true,
   "score": 95,
   "teste_coerencia": [
-    { "arquivo": "quiz-[slug].html", "itens_conferidos": 3, "quem_nao_estudou": "teria de adivinhar", "ok": true }
+    { "arquivo": "quiz-[slug].html", "itens_conferidos": 8, "quem_nao_estudou": "teria de adivinhar", "ok": true }
   ],
   "problemas": [
     {
