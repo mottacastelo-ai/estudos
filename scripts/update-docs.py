@@ -326,6 +326,7 @@ def build_agents_table():
         model = fm.get("model", "—")
 
         model_short = (model
+            .replace("claude-opus-5-6",   "**Opus 5.6**")
             .replace("claude-opus-4-7",   "**Opus 4.7**")
             .replace("claude-sonnet-4-6", "Sonnet 4.6")
             .replace("claude-haiku-4-5",  "Haiku 4.5"))

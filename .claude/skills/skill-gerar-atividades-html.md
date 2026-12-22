@@ -130,6 +130,8 @@ function getMessage(score, total) {
 - Uma questão por tela (não mostrar todas de uma vez)
 - Após resposta: bloquear opções + mostrar feedback + botão "Próxima"
 - Última tela: resultado com score, percentual e botão "Tentar novamente"
+- **Embaralhar as opções a cada partida**, levando o índice `correct` junto; a explicação nunca cita a posição da opção
+- **Feedback de erro sem elogio:** "Correto!" e "Exato!" só aparecem para quem acertou
 
 ```javascript
 // Estrutura de dados
@@ -370,6 +372,7 @@ Notebook é o uso principal, mas celular deve ser plenamente navegável. Toda at
   // moveItem deve sempre: limpar .selected, setar selectedId = null, mover o elemento
   ```
   > ✅ Funciona em mouse, touch e teclado sem nenhum código extra. Zero clones. Zero `touchcancel`.
+- **Exceção para mão na massa:** girar, puxar ou deslizar uma peça de forma contínua (`simulador`, `construtor`) pode usar arrasto com Pointer Events e `touch-action: none` **só na peça**, sempre com alternativa por botões ou teclado. A proibição acima continua valendo para posicionar itens em caixas.
 - **Teclado virtual** — inputs de texto devem ter `font-size: 16px` para evitar zoom automático no iOS.
 
 ### O que nunca fazer

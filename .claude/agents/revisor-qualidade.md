@@ -1,7 +1,7 @@
 ---
 name: revisor-qualidade
-description: Audita os arquivos gerados para um tema verificando conformidade com as regras pedagógicas do portal (terminologia, escopo, variedade, gamificação, mapa mental). Acione após atualizador-index para validação final antes de reportar a Léo. Retorna JSON com score e lista de problemas.
-model: claude-haiku-4-5
+description: Audita os arquivos gerados para um tema verificando conformidade com as regras pedagógicas do portal (terminologia, escopo, variedade, Teste de Coerência, mão na massa, gamificação, mapa mental). Acione após atualizador-index para validação final antes de reportar a Léo. Retorna JSON com score e lista de problemas.
+model: claude-opus-5-6
 ---
 
 # Revisor de Qualidade
@@ -39,21 +39,23 @@ Auditar todos os arquivos de um tema recém-criado e retornar relatório de conf
 - [ ] Existe algum conceito nos HTMLs que **não** estava em `conceitos_esperados`?
   - Se sim: verificar se é expansão razoável ou violação do escopo.
 
-### 3b. Coerência das atividades interativas (crítico)
+### 3b. Teste de Coerência (crítico)
 
-Para cada atividade de arrastar, ordenar, classificar ou parear — ler o HTML e verificar:
+Aplicar a **todas** as atividades, inclusive quiz. Abrir o HTML/JS e, em cada atividade, conferir pelo menos 3 itens (todos, se houver menos de 3), respondendo:
 
-- [ ] O enunciado declara explicitamente o critério de acerto?
-- [ ] A resposta correta pode ser determinada **exclusivamente** pelo que está visível na tela (sem livro, sem HQ, sem contexto externo)?
-- [ ] Nenhum par/posição é atribuído arbitrariamente por cor, formato ou ordem sem label explicativo?
+- [ ] **Instrução clara:** o enunciado diz o que fazer e qual relação usar, sem regra escondida nem posição ou cor arbitrária? Se não → `tipo: "criterio_implicito"`, `severidade: "critica"`.
+- [ ] **Foi ensinado:** o conceito necessário está em `conceitos_esperados`, `termos_tecnicos_esperados` ou no `hq-[slug]-prompt.md`? Se não, ou se depende de um detalhe decorado do livro → `tipo: "conteudo_nao_ensinado"`, `severidade: "critica"`.
+- [ ] **A tela não entrega:** uma criança que **nunca estudou o tema** erraria ou teria de adivinhar? Se ela acertaria só comparando palavras, números, cores, medidas ou posições → `tipo: "resposta_na_tela"`, `severidade: "critica"`.
 
-**Exemplos de FALHA — classificar como `tipo: "criterio_implicito"`, `severidade: "critica"`:**
-- Atividade de arrastar onde a ordem correta pressupõe leitura prévia do livro
-- Jogo da memória onde a relação entre pares não está declarada no enunciado
-- Ordenação onde elementos são identificados apenas por cor (sem label/número visível)
-- Classificador onde a categoria correta depende de conhecimento externo não exibido na tela
+**Exemplos de FALHA por `resposta_na_tela`:**
+- O treino mostra "120° — maior que 90°" e pergunta se o ângulo é agudo, reto ou obtuso, com a regra escrita ao lado
+- O item a classificar traz o nome da categoria (ex.: "correr (verbo de ação)" para a caixa "Verbos")
+- Uma dica ou legenda visível desde o início contém a regra que resolve a questão
+- A medida ou o resultado pedido aparece enquanto a criança ainda manipula a peça
 
-Se qualquer item falhar, classificar como problema crítico e bloquear aprovação (`aprovado: false`), descrevendo o arquivo, o problema exato e como redesenhar.
+**Não é falha:** o dado estar no texto, gráfico ou cena quando a habilidade é ler, observar, medir ou calcular; pista que só aparece depois de um pedido ou de um erro.
+
+Registrar em `teste_coerencia` uma linha por atividade, dizendo como quem não estudou responderia. Qualquer falha bloqueia a aprovação (`aprovado: false`), com arquivo, item exato e sugestão de redesenho.
 
 ### 3c. Vazamento de resposta (crítico)
 
@@ -94,6 +96,20 @@ Aplicar a **todas as atividades** que apresentem alternativas, opções ou categ
 **Critério de falha da seção 3c:**
 Qualquer item com severidade "critica" → `aprovado: false` imediatamente.
 Dois ou mais itens com severidade "alta" → `aprovado: false`.
+
+### 3d. Atividade mão na massa (crítico)
+
+- [ ] Existe ao menos uma atividade de manipular, simular, investigar ou construir? Quiz, mapa mental, verdadeiro ou falso, flashcards, memória, caça-palavras, lacunas e arrastar/classificar em caixas **não contam**.
+- [ ] A ação da criança muda a cena e a consequência aparece **antes** da explicação?
+- [ ] A medida, regra ou resposta fica oculta até a tentativa (inclusive em texto acessível, como `aria-label`)?
+- [ ] O feedback distingue o tipo de erro, em vez de só dizer "tente de novo"?
+
+Sem nenhuma atividade que atenda aos dois primeiros itens → `tipo: "mao_na_massa_ausente"`, `severidade: "critica"`. Falha no terceiro → `resposta_na_tela`. Falha no quarto → `tipo: "feedback_generico"`, `severidade: "media"`.
+
+### 3e. Feedback e alternativas (alta)
+
+- [ ] O feedback de erro explica o conceito **sem elogiar** ("Correto!", "Exato!", "Isso!" para quem errou)? Se não → `tipo: "elogio_no_erro"`, `severidade: "alta"`.
+- [ ] As alternativas são embaralhadas a cada partida, e nenhuma explicação cita a posição ("a segunda opção")? Se não → `tipo: "vazamento_posicao"`, `severidade: "alta"`.
 
 ### 4. Gamificação (alta)
 - [ ] Toda atividade HTML tem sistema de pontuação?
@@ -150,10 +166,13 @@ Para cada conceito que envolva cálculo, algoritmo ou método nas 4 páginas:
 {
   "aprovado": true,
   "score": 95,
+  "teste_coerencia": [
+    { "arquivo": "quiz-[slug].html", "itens_conferidos": 3, "quem_nao_estudou": "teria de adivinhar", "ok": true }
+  ],
   "problemas": [
     {
       "arquivo": "quiz-nome.html",
-      "tipo": "terminologia_ausente|escopo_violado|gamificacao_ausente|arquivo_faltando|design_inconsistente|criterio_implicito|mapa_mental_implementacao_errada|exemplo_insuficiente|vazamento_dado_auxiliar|vazamento_visual|vazamento_comprimento|vazamento_posicao|vazamento_dom|vazamento_codigo",
+      "tipo": "terminologia_ausente|escopo_violado|gamificacao_ausente|arquivo_faltando|design_inconsistente|criterio_implicito|mapa_mental_implementacao_errada|exemplo_insuficiente|vazamento_dado_auxiliar|vazamento_visual|vazamento_comprimento|vazamento_posicao|vazamento_dom|vazamento_codigo|conteudo_nao_ensinado|resposta_na_tela|mao_na_massa_ausente|feedback_generico|elogio_no_erro",
       "detalhe": "Descrição objetiva do problema",
       "severidade": "critica|alta|media|baixa",
       "acao_sugerida": "Como corrigir"

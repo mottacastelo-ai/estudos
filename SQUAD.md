@@ -21,7 +21,7 @@ estudos/
     │   ├── gerador-hq-prompt.md           ← Cria hq-[slug]-prompt.md
     │   ├── gerador-atividades.md          ← Cria HTMLs das atividades
     │   ├── atualizador-index.md           ← Registra tema no index.html
-    │   ├── revisor-qualidade.md           ← Audita conformidade pedagógica + vazamento de resposta (3c)
+    │   ├── revisor-qualidade.md           ← Audita pedagogia: coerência (3b), vazamento (3c), mão na massa (3d), feedback (3e)
     │   ├── qa-simulador.md               ← Valida runtime com Playwright mobile (7 checks)
     │   ├── gerador-hq-imagens.md          ← Escreve pedido em pending/; polling em done/
     │   └── colador-hq.md                  ← Empilha pg1–pg4 em hq-[slug].png
@@ -42,15 +42,15 @@ estudos/
 
 | Agente | Modelo | Responsabilidade | Usa skill |
 |---|---|---|---|
-| `analisador-pedagogico` | Sonnet 4.6 | Analisa fotos do livro, extrai conceitos e páginas, propõe estrutura de temas (Fase 0) | `skill-analise-escopo` |
+| `analisador-pedagogico` | **Opus 5.6** | Analisa fotos do livro, extrai conceitos e páginas, propõe estrutura de temas (Fase 0) | `skill-analise-escopo` |
 | `atualizador-docs` | Haiku 4.5 | Regenera referencias/CONTEUDO.md (via index.html) e tabela de agentes do SQUAD.md | — |
 | `atualizador-index` | Sonnet 4.6 | Adiciona o tema na sidebar, bloco de conteúdo e contador do index.html | `skill-atualizar-index` |
 | `colador-hq` | Haiku 4.5 | Empilha pg1–pg4 verticalmente com Pillow → `hq-[slug].png` | — |
-| `gerador-atividades` | Sonnet 4.6 | Cria HTMLs das atividades interativas (quiz, mapa mental, etc.) | `skill-gerar-atividades-html` |
+| `gerador-atividades` | **Opus 5.6** | Cria HTMLs das atividades interativas (quiz, mapa mental, etc.) | `skill-gerar-atividades-html` |
 | `gerador-hq-imagens` | Sonnet 4.6 | Escreve JSON de pedido em `.claude/pending/`; polling até Codex confirmar em `.claude/done/` | `skill-hq-imagens` |
 | `gerador-hq-prompt` | **Opus 4.7** | Cria `hq-[slug]-prompt.md` com narrativa de 4 páginas + folha de personagens | `skill-gerar-hq-prompt` |
 | `qa-simulador` | Sonnet 4.6 | Valida tecnicamente atividades HTML no browser com Playwright (viewport 375×812  | — |
-| `revisor-qualidade` | Haiku 4.5 | Audita terminologia, escopo, gamificação e mapa mental — retorna score JSON | — |
+| `revisor-qualidade` | **Opus 5.6** | Audita terminologia, escopo, gamificação e mapa mental — retorna score JSON | — |
 
 ---
 
@@ -94,6 +94,7 @@ Orquestrador apresenta proposta a Léo
 [gerador-hq-prompt]              [gerador-atividades]
   → hq-[slug]-prompt.md            → quiz-[slug].html
   → [slug]-portrait-prompt.md      → mapa-mental-[slug].html
+                                   → 1+ mão na massa (simulador etc.)
                                    → [outros tipos].html
          └─────────────────────────────────┘
                         │
@@ -162,6 +163,10 @@ Orquestrador apresenta proposta a Léo
 | 7 | **Validar dimensão 1024×1536 antes de salvar** — nunca salvar thumbnail de comparação |
 | 8 | **Mapa mental segue o canônico** — adaptar `historia/diversidade-cultural/mapa-mental-diversidade-cultural.html` |
 | 9 | **Responsivo obrigatório** — notebook é principal, celular deve ser plenamente navegável |
+| 10 | **A tela não entrega a resposta** — Teste de Coerência em toda atividade; medida e regra só depois da tentativa |
+| 11 | **Ao menos uma atividade mão na massa por tema** — manipular, simular, investigar ou construir |
+| 12 | **Feedback de erro sem elogio e alternativas embaralhadas** a cada partida |
+| 13 | **Opus 5.6 no que é pedagógico** (análise, atividades, revisão); modelos menores no que é mecânico; imagens no Codex |
 
 ---
 

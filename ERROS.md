@@ -446,10 +446,54 @@ Verificação obrigatória antes de considerar qualquer HQ concluída:
 
 ---
 
+## ERR-007 — Atividade em que a tela entrega a resposta
+
+**Arquivos afetados:** atividades em que o enunciado ou o item já traz a solução; caso de origem: `matematica/giros-angulos/treino-giros-angulos.html`
+**Data:** 2026-12-22
+**Tipo:** Regra pedagógica da squad
+
+### Causa raiz
+
+O antigo "Teste de Coerência" exigia que a resposta pudesse ser determinada **exclusivamente pelo que está visível na tela**. A intenção era evitar critério escondido, mas a regra empurrava o gerador a escrever a solução na própria atividade. A criança acertava comparando rótulos ou lendo a regra, sem usar o conceito.
+
+### Correção aplicada
+
+O teste passou a ter três perguntas: a instrução é clara? O conteúdo foi ensinado? Quem nunca estudou o tema acertaria só lendo a tela? A última precisa ser "não". Os revisores reprovam com `resposta_na_tela`.
+
+### Regra para a squad
+
+- Critério declarado no enunciado, sim. Resposta no item, na legenda ou na dica inicial, nunca.
+- Medida, regra e classificação só aparecem depois da tentativa, inclusive em `aria-label`.
+- Dado para ler, observar, medir ou calcular pode estar na tela quando essa é a habilidade treinada.
+- Todo tema tem ao menos uma atividade mão na massa. Referência: `matematica/giros-angulos/simulador-giros-angulos.html`.
+
+---
+
+## ERR-008 — Quiz que elogia o erro ou tem alternativas em ordem fixa
+
+**Arquivos afetados:** 40 quizzes do portal
+**Data:** 2026-12-22 (corrigido na branch `melhorias-opus`)
+**Tipo:** Feedback e vazamento de posição
+
+### Causa raiz
+
+A mesma explicação, começando com "Correto!" ou "Exato!", era mostrada a quem acertava e a quem errava. Além disso, as alternativas ficavam na ordem escrita no código, e bastava decorar a posição ao jogar de novo.
+
+### Regra para a squad
+
+- O elogio fica fora do texto da explicação e só é exibido no acerto.
+- Embaralhar as opções a cada partida, inclusive em "Jogar de novo", mantendo o gabarito ligado à opção.
+- A explicação nunca cita posição ("a segunda opção", "letra B").
+
+---
+
 ## Checklist anti-bug para `gerador-atividades`
 
 Antes de finalizar qualquer arquivo HTML de atividade, verificar:
 
+- [ ] Quem nunca estudou o tema erraria ou teria de adivinhar? Medida, regra e categoria estão ocultas até a tentativa? (ERR-007)
+- [ ] O tema tem ao menos uma atividade mão na massa? (ERR-007)
+- [ ] O feedback de erro não elogia, e as alternativas são embaralhadas a cada partida? (ERR-008)
 - [ ] A atividade chama `window.sabendoScore = pct` (0–100) antes de exibir o resultado? (se `pct` for fração 0–1, usar `Math.round(pct * 100)`; se já for 0–100, usar `Math.round(pct)` — nunca `Math.round(pct * 100)` quando pct já é porcentagem)
 - [ ] Se houver botão "Ver gabarito" independente: `window.sabendoScore` é setado ANTES de mostrar o elemento?
 - [ ] Se o score é incremental (acertos parciais): `window.sabendoScore` só é setado na conclusão final (não a cada acerto)?

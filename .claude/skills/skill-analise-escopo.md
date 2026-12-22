@@ -86,10 +86,14 @@ Identificar os prefixos (`quiz-*`, `mapa-mental-*`, etc.) para evitar repetiçã
 | Desafio gamificado geral | `missao` |
 | Identificação em texto | `detetive-nomes` |
 | Relações entre conceitos (obrigatório) | `mapa-mental` |
+| Processo, medida ou forma que muda conforme a ação | `simulador` (mão na massa) |
+| Fatos, fontes e causas a descobrir | `investigador` (mão na massa) |
+| Texto, figura ou conta que se monta por escolhas | `construtor` (mão na massa) |
 
 ### 4.3 Regra de variedade
 
 - `mapa-mental` é obrigatório em todo tema
+- **Ao menos uma atividade mão na massa** (manipular, simular, investigar ou construir) em todo tema. O tipo pode se repetir na disciplina, desde que a mecânica seja outra
 - Nunca repetir o mesmo tipo entre temas da mesma disciplina (exceto mapa-mental)
 - Propor 2–3 tipos por tema (qualidade sobre quantidade)
 
@@ -112,6 +116,9 @@ Identificar os prefixos (`quiz-*`, `mapa-mental-*`, etc.) para evitar repetiçã
 
 > Opção B — Tema único: [Nome]
 > Justificativa: [por que agrupar pode funcionar, com ressalvas de cobertura]
+
+🛠️ Atividade mão na massa
+- [Tema]: [o que o aluno faz] → [o que ele vê acontecer]. Trata o erro: [erro comum]
 
 ⚠️ Alertas de cobertura
 [Conceitos ou habilidades que ficariam de fora se o conteúdo fosse comprimido]

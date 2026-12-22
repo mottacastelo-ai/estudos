@@ -76,6 +76,10 @@ O fluxo antigo (pasta `.claude/pending/`/`.claude/done/`/`.claude/error/` + Code
    - Opções com nível de detalhe assimétrico onde só a correta é específica (ex: 3 opções vagas + 1 opção detalhada = a detalhada é obviamente correta).
    - Opções com terminologia que ecoa a própria pergunta de forma única (ex: pergunta usa palavra X, só uma opção também usa X).
    - Distratores implausíveis que qualquer aluno descarta sem estudar o tema.
+9. **Teste de Coerência** — em toda atividade a instrução é clara, a resposta é possível com o que foi ensinado, e a tela **não a entrega**. Pergunta-chave: "quem nunca estudou o tema acertaria só lendo a tela?". Se sim, redesenhar. Medida, regra e classificação só aparecem depois da tentativa. Ver `gerador-atividades.md` e ERR-007.
+10. **Ao menos uma atividade mão na massa por tema** — manipular, simular, investigar ou construir, no ciclo prever → testar → ver a consequência → ajustar. Quiz, mapa mental, flashcards, memória, lacunas e arrastar em caixas não contam. É proposta já na Fase 0.
+11. **Feedback e embaralhamento** — alternativas embaralhadas a cada partida; feedback de erro explica o conceito sem elogiar. Ver ERR-008.
+12. **Modelos dos agentes** — `claude-opus-5-6` em análise pedagógica, geração de atividades e revisão pedagógica. Modelos menores (Sonnet, Haiku) nas tarefas mecânicas. Imagens continuam no Codex. O modelo fica no campo `model:` de cada agente.
 
 ---
 
@@ -161,7 +165,8 @@ Prompt HQ:      hq-[slug]-prompt.md
 Tipos disponíveis:
   quiz / complete-lacuna / caca-erro / ordenacao / criador /
   classificador / transformador / flashcards / treino / batalha /
-  domino / missao / frases / mapa-mental / detetive-nomes
+  domino / missao / frases / mapa-mental / detetive-nomes /
+  simulador / investigador / construtor   ← mão na massa
 ```
 
 ### Variáveis JavaScript — nomes proibidos em escopo global
@@ -373,7 +378,7 @@ Consulte **`ERROS.md`** antes de gerar qualquer atividade. Contém bugs já diag
 | `gerador-hq-prompt` | Cria `hq-[slug]-prompt.md` com prompts para o Codex |
 | `gerador-atividades` | Cria arquivos HTML das atividades interativas |
 | `atualizador-index` | Atualiza `index.html` para registrar o novo tema |
-| `revisor-qualidade` | Audita arquivos gerados — conformidade pedagógica + vazamento de resposta (seções 1–6 + 3c) |
+| `revisor-qualidade` | Audita arquivos gerados — conformidade pedagógica, Teste de Coerência (3b), vazamento (3c), mão na massa (3d) e feedback (3e) |
 | `qa-simulador` | Valida runtime com Playwright mobile — 7 checks técnicos (console, assets, interação, sabendoScore, concluir-btn, gamificação, anti-conclusão-prematura) |
 | `gerador-hq-imagens` | Chama Codex via MCP direto — única via suportada, sem fallback de pasta/polling |
 | `colador-hq` | Empilha pg1–pg4 em `hq-[slug].png` pronto para o index |
