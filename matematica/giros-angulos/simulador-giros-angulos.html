@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Ângulos — Giros e Ângulos</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --primary: #059669; --light: #34D399; --bg: #ECFDF5; --dark: #064E3B;
+  --border: #A7F3D0; --text: #1A1A2E; --muted: #4B5563; --giro: #F59E0B;
+}
+body { font-family: "Baloo 2", cursive; font-size: 16px; line-height: 1.25; background: var(--bg); color: var(--text); }
+button { font-family: inherit; color: inherit; cursor: pointer; border: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 4px solid #1D4ED8; outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+/* O botão Concluir é fixo no canto: depois da primeira partida, sobra espaço para ele. */
+.com-concluir .app { padding-bottom: 84px; }
+
+/* Cabeçalho */
+.topo { background: linear-gradient(120deg, #064E3B, #047857); color: #fff; padding: 4px 8px 8px; }
+.topo-linha { display: flex; align-items: center; gap: 8px; }
+.topo-titulo { flex: 1; min-width: 0; }
+.topo h1 { font-family: "Space Mono", monospace; font-size: 13px; letter-spacing: -.5px; line-height: 1.3; white-space: nowrap; }
+.topo-sub { font-size: 14px; font-weight: 600; }
+.icone-btn { width: 44px; height: 44px; flex: none; border-radius: 14px; background: rgba(255,255,255,.16); color: #fff; display: grid; place-items: center; }
+.icone-btn:hover { background: rgba(255,255,255,.28); }
+.icone-btn svg { width: 24px; height: 24px; }
+.icone-btn[aria-pressed="true"] .mudo, .icone-btn[aria-pressed="false"] .ondas { display: none; }
+.pontos { font-family: "Space Mono", monospace; font-weight: 700; font-size: 14px; background: #fff; color: var(--dark); border-radius: 99px; padding: 4px 10px; white-space: nowrap; }
+.trilha { display: flex; gap: 4px; margin-top: 6px; }
+.trilha i { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.25); }
+.trilha i.feito { background: var(--light); }
+.trilha i.agora { background: #FCD34D; }
+
+/* Jogo: uma coluna no celular */
+.jogo { flex: 1; display: grid; gap: 8px; padding: 8px; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(252px, 1fr) auto auto auto; grid-template-areas: "pedido" "cena" "fala" "ajuste" "acao"; }
+
+.pedido { grid-area: pedido; background: #fff; border: 2px solid var(--border); border-radius: 16px; padding: 6px 12px 8px; }
+.pedido-linha { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.pedido-linha span:first-child { color: #047857; }
+.pedido h2 { font-size: 18px; font-weight: 700; line-height: 1.38; }
+.pedido b { font-weight: 900; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 0 5px; white-space: nowrap; display: inline-block; line-height: 1.2; }
+.pedido b.longo { white-space: normal; }
+
+.cena { grid-area: cena; position: relative; border-radius: 20px; overflow: hidden; border: 3px solid var(--dark); box-shadow: 0 6px 0 #A7F3D0; margin-bottom: 4px; }
+.cena svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; font-family: "Baloo 2", cursive; font-weight: 800; }
+.cena svg > g:not(.peca) { pointer-events: none; }
+.peca { cursor: grab; touch-action: none; outline: none; }
+.peca.pegando { cursor: grabbing; }
+.peca.presa { cursor: default; }
+.alvo { stroke: transparent; fill: transparent; pointer-events: all; touch-action: none; }
+.anel-foco { opacity: 0; }
+.peca:focus-visible .anel-foco { opacity: 1; }
+.convite { opacity: 0; }
+.convite.liga { opacity: 1; animation: convite 1.3s ease-in-out infinite; }
+@keyframes convite { 50% { opacity: .3; } }
+
+/* Angus fala: altura reservada para a cena nunca pular */
+.fala { grid-area: fala; height: 122px; display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--border); border-radius: 16px; padding: 6px 12px 6px 6px; overflow-y: auto; }
+.fala svg { width: 84px; flex: none; }
+.fala p { font-size: 15.5px; font-weight: 600; line-height: 1.22; }
+.fala strong { display: block; font-weight: 800; font-size: 17px; color: var(--dark); }
+.fala.acerto { background: #D1FAE5; border-color: #059669; }
+.fala.ajustar { background: #FFFBEB; border-color: #F59E0B; }
+.fala.ajustar strong { color: #92400E; }
+.fala.reage svg { animation: reage .45s ease-out; }
+@keyframes reage { 40% { transform: translateY(-7px) rotate(-5deg); } 75% { transform: translateY(2px) rotate(3deg); } }
+
+/* Botões com jeito de peça de brinquedo */
+.ajuste { grid-area: ajuste; display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 8px; }
+.tecla { height: 54px; border-radius: 16px; background: #fff; border: 2px solid #6EE7B7; box-shadow: 0 4px 0 #6EE7B7; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 2px 6px; line-height: 1.05; user-select: none; -webkit-user-select: none; }
+.tecla .sinal { font-size: 25px; line-height: 1; color: #B45309; }
+.tecla:active:not(:disabled), .botao:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+.tecla:disabled { color: #6B7280; background: #F3F4F6; border-color: #D1D5DB; box-shadow: 0 4px 0 #D1D5DB; cursor: default; }
+.tecla:disabled .sinal { color: inherit; }
+.pista { background: #FFFBEB; border-color: #FBBF24; box-shadow: 0 4px 0 #FBBF24; }
+.pista.aviso { font-size: 14px; }
+.pista.pulsa:not(:disabled) { animation: pulsa 1.4s ease-in-out infinite; }
+@keyframes pulsa { 50% { box-shadow: 0 4px 0 #FBBF24, 0 0 0 5px rgba(251,191,36,.45); } }
+.botao { height: 58px; border-radius: 18px; background: #047857; color: #fff; font-size: 21px; font-weight: 900; box-shadow: 0 5px 0 #064E3B; margin-bottom: 5px; padding: 0 20px; }
+.botao:hover:not(:disabled) { background: #036B4D; }
+.botao:disabled { background: #D1D5DB; color: #4B5563; box-shadow: 0 5px 0 #9CA3AF; cursor: default; }
+#acao { grid-area: acao; width: 100%; }
+
+/* Tela final */
+.fim { width: 100%; max-width: 980px; margin: 0 auto; padding: 14px 10px 20px; }
+.fim-resumo { background: #fff; border: 2px solid var(--border); border-radius: 20px; padding: 14px; text-align: center; }
+.fim-resumo > svg { width: 150px; }
+.fim h2 { font-size: 23px; line-height: 1.15; outline: none; }
+.fim-pontos { font-family: "Space Mono", monospace; font-weight: 700; font-size: 34px; color: #047857; }
+.fim-pontos small { font-size: 16px; }
+.fim-resumo p { font-weight: 600; margin: 6px 0; }
+.fim-dica { background: #FEF3C7; border-radius: 14px; padding: 10px 12px; }
+.fim-resumo .botao { margin-top: 10px; }
+.fim ol { list-style: none; display: grid; gap: 6px; margin-top: 10px; }
+.fim li { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--border); border-radius: 14px; padding: 5px 10px; font-size: 14px; font-weight: 600; }
+.fim li svg { width: 62px; flex: none; }
+.fim li div { flex: 1; min-width: 0; }
+.fim li b { display: block; font-size: 15px; font-weight: 800; }
+.fim li > span { font-family: "Space Mono", monospace; font-weight: 700; color: #047857; white-space: nowrap; }
+
+@media (max-width: 359px) {
+  .topo h1 { white-space: normal; line-height: 1.05; }
+  .fala { height: 148px; padding-right: 8px; }
+  .fala svg { width: 62px; }
+  .fala p { font-size: 15px; }
+  .ajuste { grid-template-columns: 1fr 1fr 1.5fr; gap: 6px; }
+  .tecla { height: 62px; font-size: 14.5px; gap: 3px; padding: 2px 4px; }
+  .pontos { padding: 4px 7px; }
+}
+
+/* Celular com a barra do navegador aberta: tudo um pouco mais baixo, para o Testar continuar à vista */
+@media (max-width: 819px) and (max-height: 720px) {
+  .jogo { gap: 6px; padding: 6px 8px; }
+  .fala { height: 112px; padding-block: 3px; }
+  .fala p { font-size: 14.5px; line-height: 1.2; }
+  .fala strong { font-size: 16px; }
+  .tecla { height: 48px; }
+  .botao { height: 50px; }
+}
+@media (max-width: 359px) and (max-height: 720px) { .fala { height: 140px; } .tecla { height: 60px; } }
+
+/* Notebook e celular deitado: cena à esquerda, comandos à direita */
+@media (min-width: 820px) {
+  .topo { padding: 8px 18px 10px; }
+  .topo h1 { font-size: 19px; letter-spacing: 0; }
+  .pontos { font-size: 17px; padding: 6px 16px; }
+  .jogo { gap: 14px; padding: 14px 18px; grid-template-columns: minmax(0, 1fr) 390px; grid-template-rows: auto minmax(150px, 1fr) auto auto;
+    grid-template-areas: "cena pedido" "cena fala" "cena ajuste" "cena acao"; }
+  .cena { min-height: 340px; }
+  .pedido { padding: 12px 18px 16px; }
+  .pedido-linha { font-size: 16px; margin-bottom: 4px; }
+  .pedido h2 { font-size: 25px; }
+  .fala { height: auto; flex-direction: column; justify-content: center; text-align: center; padding: 10px 18px; }
+  .fala svg { width: 210px; flex: 0 1 auto; min-height: 60px; }
+  .fala p { font-size: 18px; }
+  .fala strong { font-size: 22px; }
+  .tecla { height: 60px; font-size: 17px; }
+  .pista.aviso { font-size: 15px; }
+  .botao { height: 66px; font-size: 24px; }
+  .fim { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; align-items: start; padding: 20px; }
+  .fim ol { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topo">
+    <div class="topo-linha">
+      <button class="icone-btn" onclick="voltarAoPortal()" aria-label="Voltar ao portal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5m6-7-7 7 7 7"/></svg>
+      </button>
+      <div class="topo-titulo">
+        <h1>Simulador de Ângulos</h1>
+        <div class="topo-sub" id="andamento"></div>
+      </div>
+      <span class="pontos" id="pontos"></span>
+      <button class="icone-btn" id="som" aria-pressed="true" aria-label="Som">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="ondas" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="mudo" d="m17 9 5 6m0-6-5 6"/></svg>
+      </button>
+    </div>
+    <div class="trilha" id="trilha" aria-hidden="true"></div>
+  </header>
+
+  <main class="jogo" id="jogo">
+    <section class="pedido">
+      <div class="pedido-linha"><span id="lugar"></span><span id="tentativa"></span></div>
+      <h2 id="pedido"></h2>
+    </section>
+    <div class="cena" id="cena">
+      <svg id="svg" role="group" aria-label="Cena com o ângulo AÔB">
+        <defs>
+          <linearGradient id="g-ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DD3FC"/><stop offset="1" stop-color="#E0F7F0"/></linearGradient>
+          <linearGradient id="g-chao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CBD5E1"/><stop offset="1" stop-color="#94A3B8"/></linearGradient>
+          <radialGradient id="g-palco" cx=".5" cy=".55" r=".75"><stop offset="0" stop-color="#3B3170"/><stop offset="1" stop-color="#16132F"/></radialGradient>
+          <linearGradient id="g-tabuas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9683A"/><stop offset="1" stop-color="#5B3319"/></linearGradient>
+          <linearGradient id="g-pano" x1="0" x2="26" y1="0" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="repeat"><stop offset="0" stop-color="#881337"/><stop offset=".5" stop-color="#E11D48"/><stop offset="1" stop-color="#881337"/></linearGradient>
+          <linearGradient id="g-facho" x1="100" x2="430" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FEF9C3" stop-opacity=".95"/><stop offset="1" stop-color="#FDE047" stop-opacity=".12"/></linearGradient>
+          <linearGradient id="g-rampa" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FDBA74"/><stop offset="1" stop-color="#C2590C"/></linearGradient>
+          <linearGradient id="g-metal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F8FAFC"/><stop offset="1" stop-color="#8391A7"/></linearGradient>
+          <linearGradient id="g-lampada" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FCD34D"/><stop offset=".5" stop-color="#F59E0B"/><stop offset="1" stop-color="#B45309"/></linearGradient>
+          <linearGradient id="g-base" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#047857"/></linearGradient>
+          <radialGradient id="g-bola" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#F8FAFC"/><stop offset="1" stop-color="#CBD5E1"/></radialGradient>
+          <filter id="f-difuso" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+        </defs>
+        <g id="c-fundo" aria-hidden="true"></g>
+        <g id="c-transferidor" aria-hidden="true"></g>
+        <g id="c-atras" aria-hidden="true"></g>
+        <g id="c-luz" aria-hidden="true"></g>
+        <g id="c-guias" aria-hidden="true"></g>
+        <g id="c-arco" aria-hidden="true"></g>
+        <g id="c-base" aria-hidden="true"></g>
+        <g id="peca" class="peca" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></g>
+        <g id="c-frente" aria-hidden="true"></g>
+        <g id="c-medida" aria-hidden="true"></g>
+        <g id="c-festa" aria-hidden="true"></g>
+      </svg>
+    </div>
+    <section class="fala" id="fala">
+      <svg id="angus" viewBox="-62 -66 124 92" aria-hidden="true"></svg>
+      <p id="fala-texto" aria-live="polite"></p>
+    </section>
+    <div class="ajuste">
+      <button class="tecla" id="fechar"><span class="sinal" aria-hidden="true">−</span>Fechar</button>
+      <button class="tecla" id="abrir"><span class="sinal" aria-hidden="true">+</span>Abrir</button>
+      <button class="tecla pista" id="pista"></button>
+    </div>
+    <button class="botao" id="acao"></button>
+  </main>
+
+  <main class="fim" id="fim" hidden></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── Constantes ─────────────────────────────────────────────── */
+  var TOTAL = 8;
+  var MAX_TENTATIVAS = 3;
+  var PONTOS = [10, 7, 4];
+  var LIMITE_COM_TRANSFERIDOR = 7;
+  var CHAVE_SOM = 'sabendo_som_simulador';
+
+  // Medidas da cena, com o vértice O em (0,0). "caixa" é o que precisa aparecer em qualquer tela.
+  var CENAS = {
+    rampa: { max: 90,  lado: 140, base: 187, transferidor: 170, caixa: { x: -207, y: -194, w: 414, h: 236 },
+      testar: 'Soltar o skate!', convite: 'Arraste a ponta B para levantar a rampa. Depois, solte o skate!' },
+    palco: { max: 180, lado: 122, base: 168, transferidor: 152, caixa: { x: -207, y: -200, w: 414, h: 336 },
+      testar: 'Acender o holofote!', convite: 'Arraste a ponta B para girar a alavanca. Depois, acenda o holofote!' }
+  };
+  var CORRIDA = 125;       // distância do skate com a rampa em pé (vezes o seno da abertura)
+  var FOLGA_SKATE = 23;    // menor distância visível entre a bandeira e um skate que errou
+  var SKATE_INICIO = 104;
+  var CHAO_PALCO = 114;
+  var RAIO_ESTRELA = 170;
+
+  /* ── Utilidades ─────────────────────────────────────────────── */
+  function el(id) { return document.getElementById(id); }
+  function rad(g) { return g * Math.PI / 180; }
+  function limitar(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  function sortear(lista) { return lista[Math.floor(Math.random() * lista.length)]; }
+  function inteiro(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+  function faixa(min, max) { var r = []; for (var g = min; g <= max; g += 5) r.push(g); return r; }
+  function embaralhar(lista) {
+    var r = lista.slice();
+    for (var i = r.length - 1; i > 0; i--) { var j = inteiro(0, i), t = r[i]; r[i] = r[j]; r[j] = t; }
+    return r;
+  }
+  // Ponto a uma distância r de O, na direção g (graus, medidos a partir do chão à direita).
+  function ponto(r, g) { return { x: r * Math.cos(rad(g)), y: -r * Math.sin(rad(g)) }; }
+  function xy(p) { return p.x.toFixed(2) + ' ' + p.y.toFixed(2); }
+  function arco(r, de, ate) {
+    return 'M' + xy(ponto(r, de)) + 'A' + r + ' ' + r + ' 0 0 ' + (ate > de ? 0 : 1) + ' ' + xy(ponto(r, ate));
+  }
+  function setor(r, de, ate) { return arco(r, de, ate) + 'L0 0Z'; }
+
+  var menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Anima de 0 a 1. Com menos movimento (mesmo se a preferência mudar no meio), pula para o fim.
+  function animar(duracao, quadro, fim) {
+    var inicio = null;
+    function passo(agora) {
+      if (inicio === null) inicio = agora;
+      var t = menosMovimento.matches ? 1 : Math.min(1, (agora - inicio) / duracao);
+      quadro(t);
+      if (t < 1) requestAnimationFrame(passo); else if (fim) fim();
+    }
+    if (menosMovimento.matches) { quadro(1); if (fim) fim(); } else requestAnimationFrame(passo);
+  }
+  function suave(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2; }
+  function mola(t) { return 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2); }
+
+  /* ── Sons (WebAudio, só depois de um gesto) ─────────────────── */
+  var som = (function () {
+    var audio = null, ligado = true, ultimoClique = 0;
+    try { ligado = localStorage.getItem(CHAVE_SOM) !== 'nao'; } catch (e) {}
+    function contexto() {
+      if (!ligado) return null;
+      var Classe = window.AudioContext || window.webkitAudioContext;
+      if (!audio && Classe) { try { audio = new Classe(); } catch (e) {} }
+      if (audio && audio.state === 'suspended') audio.resume();
+      return audio;
+    }
+    function envelope(c, volume, inicio, duracao) {
+      var g = c.createGain();
+      g.gain.setValueAtTime(.0001, inicio);
+      g.gain.exponentialRampToValueAtTime(volume, inicio + .015);
+      g.gain.exponentialRampToValueAtTime(.0001, inicio + duracao);
+      g.connect(c.destination);
+      return g;
+    }
+    function nota(freq, atraso, duracao, volume, tipo, freqFinal) {
+      var c = contexto(); if (!c) return;
+      var t = c.currentTime + atraso, o = c.createOscillator();
+      o.type = tipo || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (freqFinal) o.frequency.exponentialRampToValueAtTime(freqFinal, t + duracao);
+      o.connect(envelope(c, volume, t, duracao));
+      o.start(t); o.stop(t + duracao + .02);
+    }
+    function chiado(duracao, corte, volume) {
+      var c = contexto(); if (!c) return;
+      var amostras = c.createBuffer(1, Math.ceil(c.sampleRate * duracao), c.sampleRate), dados = amostras.getChannelData(0);
+      for (var i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
+      var fonte = c.createBufferSource(), filtro = c.createBiquadFilter();
+      fonte.buffer = amostras; filtro.type = 'lowpass'; filtro.frequency.value = corte;
+      fonte.connect(filtro); filtro.connect(envelope(c, volume, c.currentTime, duracao)); fonte.start();
+    }
+    return {
+      ligado: function () { return ligado; },
+      alternar: function () {
+        ligado = !ligado;
+        try { localStorage.setItem(CHAVE_SOM, ligado ? 'sim' : 'nao'); } catch (e) {}
+        if (ligado) nota(660, 0, .12, .06);
+      },
+      // Ritmo por tempo, e não por grau: contar os cliques não revela a medida.
+      girar: function () {
+        var agora = Date.now();
+        if (agora - ultimoClique < 85) return;
+        ultimoClique = agora;
+        nota(190, 0, .035, .018, 'triangle');
+      },
+      rolar: function (segundos) { chiado(segundos, 480, .12); },
+      almofada: function () { chiado(.22, 260, .3); },
+      acender: function () { nota(120, 0, .07, .12, 'square'); nota(300, .06, .5, .035, 'sine', 620); },
+      acerto: function () { [523, 659, 784, 1047].forEach(function (f, i) { nota(f, i * .1, .28, .08, 'triangle'); }); },
+      erro: function () { nota(330, 0, .2, .06); nota(262, .15, .3, .06); },
+      pista: function () { nota(700, 0, .12, .05); nota(930, .09, .16, .05); }
+    };
+  })();
+
+  /* ── Sorteio dos desafios ───────────────────────────────────── */
+  // Pedidos por relação: "grau" é a resposta e "conta" só aparece depois.
+  var RELACOES = [
+    { grau: 120, nome: '30° a mais que o ângulo reto',   conta: '90° + 30°' },
+    { grau: 110, nome: '20° a mais que o ângulo reto',   conta: '90° + 20°' },
+    { grau: 70,  nome: '20° a menos que o ângulo reto',  conta: '90° − 20°' },
+    { grau: 60,  nome: '30° a menos que o ângulo reto',  conta: '90° − 30°' },
+    { grau: 45,  nome: 'metade do ângulo reto',          conta: '90° ÷ 2' },
+    { grau: 150, nome: '30° a menos que a meia-volta',   conta: '180° − 30°' },
+    { grau: 140, nome: '40° a menos que a meia-volta',   conta: '180° − 40°' },
+    { grau: 135, nome: '45° a menos que a meia-volta',   conta: '180° − 45°' }
+  ];
+  var ESPECIAIS = [
+    { chave: 'reto',   grau: 90,  nome: 'ângulo reto',    texto: 'Gire a alavanca até formar <b>um ângulo reto.</b>' },
+    { chave: 'quarto', grau: 90,  nome: '1/4 de volta',   texto: 'A partir de OA, dê <b>um giro de 1/4 de volta.</b>' },
+    { chave: 'meia',   grau: 180, nome: 'meia-volta',     texto: 'A partir de OA, dê <b>um giro de meia-volta.</b>' }
+  ];
+  var partidaAnterior = [];   // chaves dos pedidos da última partida
+
+  function montarPartida() {
+    var usados = [];
+    // Tira o que já saiu nesta partida e, se sobrar opção, o que saiu na anterior.
+    function escolher(opcoes, chave) {
+      var livres = opcoes.filter(function (o) { return usados.indexOf(chave(o)) < 0; });
+      var novas = livres.filter(function (o) { return partidaAnterior.indexOf(chave(o)) < 0; });
+      var escolhida = sortear(novas.length ? novas : livres);
+      usados.push(chave(escolhida));
+      return escolhida;
+    }
+    function grau(opcoes) { return escolher(opcoes, String); }
+
+    var frasesRampa = embaralhar([
+      'Levante a rampa até formar um ângulo de <b>#.</b>',
+      'Abra a rampa: o ângulo pedido é de <b>#.</b>',
+      'Levante a rampa até <b>m(AÔB) = #.</b>'
+    ]);
+    var frasesPalco = embaralhar(['Gire a alavanca até <b>m(AÔB) = #.</b>', 'Forme um ângulo obtuso de <b>#.</b>']);
+
+    var nivel1 = embaralhar([[20, 35], [40, 55], [60, 75]]).map(function (f, i) {
+      var g = grau(faixa(f[0], f[1]));
+      return { nivel: 1, cena: 'rampa', lugar: 'Rampa do Vítor', grau: g, nome: g + '°', base: 0, tolerancia: 10, texto: frasesRampa[i].replace('#', g + '°') };
+    });
+
+    var especial = escolher(ESPECIAIS, function (o) { return o.chave; });
+    var nivel2 = [{ grau: especial.grau, nome: especial.nome, especial: especial.chave, texto: especial.texto, tolerancia: especial.grau === 90 ? 6 : 8 }];
+    [[105, 125], [135, 160]].forEach(function (f, i) {
+      var g = grau(faixa(f[0], f[1]));
+      nivel2.push({ grau: g, nome: g + '°', texto: frasesPalco[i].replace('#', g + '°'), tolerancia: 10 });
+    });
+    nivel2 = embaralhar(nivel2);
+    nivel2.forEach(function (d) { d.nivel = 2; d.cena = 'palco'; d.base = 0; d.lugar = 'Alavanca do holofote'; });
+
+    var relacao = escolher(RELACOES, function (r) { return String(r.grau); });
+    var direto = grau(Math.random() < .5 ? faixa(30, 75) : faixa(105, 150));
+    var nivel3 = embaralhar([
+      { grau: direto, nome: direto + '°', texto: 'A base está torta! Forme um ângulo de <b>' + direto + '°.</b>' },
+      { grau: relacao.grau, nome: relacao.nome, conta: relacao.conta, texto: 'A base está torta! Abra <b class="longo">' + relacao.nome + '.</b>' }
+    ]);
+    nivel3.forEach(function (d) {
+      d.nivel = 3; d.cena = 'palco'; d.lugar = 'Holofote na base torta'; d.tolerancia = 8;
+      d.base = inteiro(20, 35) * sortear([-1, 1]);
+    });
+
+    partidaAnterior = usados;
+    return nivel1.concat(nivel2, nivel3);
+  }
+
+  // Começa longe do pedido, para a posição inicial não servir de resposta.
+  function posicaoInicial(d) {
+    var opcoes = [];
+    for (var g = 6; g <= CENAS[d.cena].max - 6; g++) if (Math.abs(g - d.grau) >= 25) opcoes.push(g);
+    return sortear(opcoes);
+  }
+
+  /* ── Textos: classe, comparação, pistas e retornos ──────────── */
+  function classe(g) { return g < 90 ? 'agudo' : g === 90 ? 'reto' : g < 180 ? 'obtuso' : 'meia'; }
+
+  function comparar(g) {
+    if (g <= 35) return 'é um ângulo bem fechado, longe do ângulo reto';
+    if (g === 45) return 'é a metade do ângulo reto';
+    if (g <= 55) return 'fica perto da metade do ângulo reto';
+    if (g <= 60) return 'passa da metade do ângulo reto';
+    if (g < 90) return 'já está perto do ângulo reto';
+    if (g === 90) return 'é como o canto de uma folha de papel';
+    if (g <= 125) return 'passa um pouco do ângulo reto';
+    if (g <= 140) return 'fica entre o ângulo reto e a meia-volta';
+    if (g < 180) return 'já está perto da meia-volta';
+    return 'deixa OA e OB em linha reta, um para cada lado';
+  }
+
+  function conceito(d) {
+    if (d.especial === 'quarto') return 'Um giro de 1/4 de volta forma um ângulo reto, de 90°.';
+    if (d.especial === 'reto') return 'O ângulo reto tem 90°, como o canto de uma folha.';
+    if (d.especial === 'meia') return 'Na meia-volta, de 180°, OA e OB ficam em linha reta.';
+    return d.grau < 90 ? 'É menor que o ângulo reto: um ângulo agudo.' : 'É maior que o ângulo reto: um ângulo obtuso.';
+  }
+
+  function Maiuscula(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // Nome do pedido dentro de uma frase, sem entregar a conta dos pedidos por relação.
+  function sujeito(d) {
+    if (d.especial === 'reto') return 'O ângulo reto';
+    if (d.especial === 'meia') return 'A meia-volta';
+    return Maiuscula(d.nome);
+  }
+
+  function acertou(d, u) {
+    if (Math.abs(u - d.grau) > d.tolerancia) return false;
+    return d.especial ? true : classe(u) === classe(d.grau);
+  }
+
+  // Primeira regra que casar, na ordem da especificação.
+  function avaliar(d, u) {
+    var p = d.grau, dif = Math.abs(u - p), falta = u < p;
+    var abriu = 'Você abriu ' + u + '°';
+
+    if (acertou(d, u)) {
+      var conta = d.conta ? d.conta + ' = ' + p + '°. ' : '';
+      return { tipo: 'acerto', titulo: dif <= 3 ? 'Na mosca!' : 'Boa estimativa!',
+        texto: conta + abriu + (dif === 0 ? ', a medida pedida. ' : ', bem perto de ' + p + '°. ') + conceito(d) };
+    }
+    if (d.nivel === 3 && Math.abs(u + d.base - p) <= 8)
+      return { tipo: 'chao', titulo: 'Olhe para o lado OA.',
+        texto: abriu + '. Parece que olhou a altura em relação ao chão. A base está torta: conte a abertura a partir do lado OA.' };
+    if (p !== 180 && Math.abs(u - (180 - p)) <= 8 && dif > 15)
+      return { tipo: 'lado', titulo: 'Olhe de onde começa.',
+        texto: abriu + '. Parece que você contou a partir do outro lado. Comece no lado OA.' };
+
+    var ajuste = falta ? 'Abra mais.' : 'Feche mais.';
+    var comoFicou = { agudo: ', menos que o ângulo reto. ', reto: ', um ângulo reto. ', obtuso: ', mais que o ângulo reto. ', meia: ', uma meia-volta. ' }[classe(u)];
+    if (p === 90)
+      return { tipo: 'classe', titulo: dif <= 25 ? 'Quase!' : 'Vamos ajustar.',
+        texto: abriu + comoFicou + sujeito(d) + (d.especial === 'quarto' ? ' forma um ângulo de 90°. ' : ' tem 90°. ') + (dif <= 25 ? ajuste.replace('mais', 'um pouco') : ajuste) };
+    if (p === 180 ? u <= 90 : classe(u) !== classe(p)) {
+      var regra = p === 180 ? ' é o dobro do ângulo reto. '
+        : p < 90 ? ' é menor que 90°: é um ângulo agudo. '
+        : u === 180 ? ' é menos que a meia-volta: é um ângulo obtuso. ' : ' é maior que 90°: é um ângulo obtuso. ';
+      return { tipo: 'classe', titulo: 'Compare com o ângulo reto.', texto: abriu + comoFicou + sujeito(d) + regra + ajuste };
+    }
+    if (dif <= 25)
+      return { tipo: falta ? 'falta' : 'passou', titulo: 'Quase!',
+        texto: abriu + '. ' + (falta ? 'Falta abrir um pouquinho.' : 'Passou um pouquinho: feche um pouco.') };
+    return { tipo: falta ? 'falta' : 'passou', titulo: 'Vamos ajustar.',
+      texto: abriu + '. ' + sujeito(d) + ' ' + comparar(p) + ': ' + (falta ? 'abra bem mais.' : 'feche bem mais.') };
+  }
+
+  function textoPista(d, numero) {
+    if (numero === 1) {
+      if (d.conta) return (d.grau > 120 ? 'A meia-volta tem 180°.' : 'O ângulo reto tem 90°.') + ' Descubra a medida: ' + d.conta + '. Depois, gire a partir de OA.';
+      if (d.especial === 'reto') return 'O ângulo reto é como o canto de uma folha de papel.';
+      if (d.especial === 'quarto') return '1/4 de volta forma um ângulo reto, como o canto de uma folha de papel.';
+      if (d.especial === 'meia') return 'Meia-volta são dois giros de 1/4 de volta, um depois do outro.';
+      return d.nome + (d.grau < 90 ? ' é menor' : ' é maior') + ' que o ângulo reto' + (d.grau > 60 && d.grau < 90 ? ', mas ' : ' e ') + comparar(d.grau).replace('do ângulo reto', 'dele') + '.';
+    }
+    if (numero === 2) {
+      return d.grau === 90 ? 'No canto da cena há uma folha. O canto dela é um ângulo reto. Compare com a sua abertura.'
+        : 'O tracejado com o quadradinho mostra um ângulo reto a partir de OA. Compare com ele.';
+    }
+    return 'O transferidor está apoiado em OA. O 0 fica no lado OA: conte a partir dele, de 10° em 10°.';
+  }
+
+  /* ── Desenhos ───────────────────────────────────────────────── */
+  function bola(letra, cor, raio) {
+    return '<circle r="' + (raio || 15) + '" fill="url(#g-bola)" stroke="' + cor + '" stroke-width="4"/>'
+      + '<text y="6.5" font-size="18.5" text-anchor="middle" fill="#1A1A2E">' + letra + '</text>';
+  }
+
+  // Angus, o transferidor de um olho só. humor: neutro, feliz ou pensativo.
+  function desenharAngus(humor) {
+    var riscos = '';
+    for (var g = 10; g <= 170; g += 10) {
+      var a = ponto(43, g), b = ponto(g % 30 ? 38 : 34, g);
+      riscos += 'M' + xy(a) + 'L' + xy(b);
+    }
+    var bracos = { neutro: [[-41, -8, -53, -22], [41, -8, 53, -22]], feliz: [[-37, -22, -54, -50], [37, -22, 54, -50]], pensativo: [[-41, -8, -54, 6], [38, -14, 20, 12]] }[humor];
+    var olho = { neutro: [0, -5], feliz: [0, -6], pensativo: [-4, -9] }[humor];
+    var boca = { neutro: '<path d="M-6 10Q0 15 6 10" fill="none" stroke="#052E23" stroke-width="2.4" stroke-linecap="round"/>',
+      feliz: '<path d="M-8 9H8Q6 19 0 19T-8 9Z" fill="#7F1D1D" stroke="#052E23" stroke-width="1.6"/><path d="M-4 16.5Q0 13.5 4 16.5Q0 20-4 16.5Z" fill="#FB7185"/>',
+      pensativo: '<path d="M-5 13Q0 10 5 12" fill="none" stroke="#052E23" stroke-width="2.4" stroke-linecap="round"/>' }[humor];
+    function braco(b) {
+      return '<path d="M' + b[0] + ' ' + b[1] + 'L' + b[2] + ' ' + b[3] + '" stroke="#064E3B" stroke-width="7" stroke-linecap="round"/>'
+        + '<path d="M' + b[0] + ' ' + b[1] + 'L' + b[2] + ' ' + b[3] + '" stroke="#10B981" stroke-width="4" stroke-linecap="round"/>'
+        + '<circle cx="' + b[2] + '" cy="' + b[3] + '" r="5.5" fill="#fff" stroke="#064E3B" stroke-width="2"/>';
+    }
+    return braco(bracos[0]) + (humor === 'pensativo' ? '' : braco(bracos[1]))
+      + '<path d="M-46 4A46 46 0 0 1 46 4Z" fill="#10A36F" stroke="#064E3B" stroke-width="2.5" stroke-linejoin="round"/>'
+      + '<path d="' + riscos + '" stroke="#064E3B" stroke-width="1.8" stroke-linecap="round"/>'
+      + '<circle cy="4" r="18" fill="#10A36F"/><path d="M-18 4A18 18 0 0 0 18 4" fill="none" stroke="#064E3B" stroke-width="2.5"/>'
+      + '<circle cy="-5" r="13" fill="#fff" stroke="#064E3B" stroke-width="2"/>'
+      + '<circle cx="' + olho[0] + '" cy="' + olho[1] + '" r="6" fill="#111827"/><circle cx="' + (olho[0] + 2) + '" cy="' + (olho[1] - 2.5) + '" r="2" fill="#fff"/>'
+      + boca + (humor === 'pensativo' ? braco(bracos[1]) : '');
+  }
+
+  // Vítor, como na HQ: silhueta escura, boné e camiseta amarelos.
+  function desenharVitor(festa) {
+    var bracos = festa ? 'M-12-61L-27-88M12-61L27-88' : 'M-12-60L-21-41L-15-31M12-60L21-41L15-31';
+    return '<ellipse cy="1" rx="24" ry="4" fill="#0F172A" opacity=".2"/>'
+      + '<path d="' + bracos + '" fill="none" stroke="#3F3F4A" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path d="M-6-36L-8-5M6-36L8-5" stroke="#27272F" stroke-width="11" stroke-linecap="round"/>'
+      + '<path d="M-17 0Q-17-7-9-7H-3V0ZM17 0Q17-7 9-7H3V0Z" fill="#F8FAFC" stroke="#27272F" stroke-width="1.5"/>'
+      + '<path d="M-13-64Q0-70 13-64L19-53L12-49V-32H-12V-49L-19-53Z" fill="#FBBF24" stroke="#B45309" stroke-width="1.5" stroke-linejoin="round"/>'
+      + '<circle cy="-79" r="12.5" fill="#3F3F4A"/>'
+      + '<path d="M-13.5-81Q-13-95 0-95T13.5-81Q19-81 24-77Q12-79-13.5-80Z" fill="#FBBF24" stroke="#B45309" stroke-width="1.5" stroke-linejoin="round"/>';
+  }
+
+  var SKATE = '<path d="M-20-15.5Q-15-10.5-10-10.5H10Q15-10.5 20-15.5" fill="none" stroke="#7F1D1D" stroke-width="6.5" stroke-linecap="round"/>'
+    + '<path d="M-20-16Q-15-11.5-10-11.5H10Q15-11.5 20-16" fill="none" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>'
+    + '<g fill="#FDE047" stroke="#1F2937" stroke-width="2"><circle cx="-11" cy="-4.8" r="4"/><circle cx="11" cy="-4.8" r="4"/></g>';
+
+  function desenharEstrela(acesa) {
+    var pontas = [];
+    for (var i = 0; i < 10; i++) { var p = ponto(i % 2 ? 11.5 : 22, 90 + i * 36); pontas.push(xy(p)); }
+    return (acesa ? '<circle r="36" fill="#FDE047" opacity=".35"/><circle r="28" fill="#FEF08A" opacity=".5"/>' : '')
+      + '<path d="M' + pontas.join('L') + 'Z" fill="' + (acesa ? '#FACC15' : '#64748B') + '" stroke="' + (acesa ? '#B45309' : '#CBD5E1') + '" stroke-width="3" stroke-linejoin="round"/>'
+      + '<circle cx="-4.5" cy="-2" r="2" fill="#1F2937"/><circle cx="4.5" cy="-2" r="2" fill="#1F2937"/>'
+      + (acesa ? '<path d="M-5 3.5Q0 9 5 3.5" fill="none" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/>' : '<path d="M-4 5H4" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/>');
+  }
+
+  function nuvem(x, y, e) {
+    return '<path transform="translate(' + x + ' ' + y + ') scale(' + e + ')" d="M-30 10A12 12 0 0 1-24-12A18 18 0 0 1 10-16A14 14 0 0 1 30 10Z" fill="#fff" opacity=".9"/>';
+  }
+
+  function fundoRampa(v) {
+    var esq = v.x, dir = v.x + v.w, s = '';
+    s += '<rect x="' + esq + '" y="' + v.y + '" width="' + v.w + '" height="' + (10 - v.y) + '" fill="url(#g-ceu)"/>';
+    s += '<circle cx="' + (dir - 42) + '" cy="' + (v.y + 44) + '" r="34" fill="#FEF3C7" opacity=".7"/><circle cx="' + (dir - 42) + '" cy="' + (v.y + 44) + '" r="23" fill="#FCD34D"/>';
+    s += nuvem(esq + 66, v.y + 42, 1) + nuvem(20, v.y + 72, .75);
+    if (v.w > 560) s += nuvem(esq + 190, v.y + 90, .8);
+    // Árvores atrás do muro
+    for (var x = Math.floor(esq / 62) * 62, i = 0; x < dir + 60; x += 62, i++)
+      s += '<circle cx="' + x + '" cy="-72" r="' + (30 + (i * 7) % 14) + '" fill="' + (i % 2 ? '#4ADE80' : '#34C77B') + '"/>';
+    // Muro com grafite
+    s += '<rect x="' + esq + '" y="-72" width="' + v.w + '" height="80" fill="#B6C2D2"/><rect x="' + esq + '" y="-77" width="' + v.w + '" height="8" fill="#8E9DB2"/>';
+    for (x = Math.floor(esq / 230) * 230; x < dir; x += 230)
+      s += '<g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".38"><path d="M' + (x + 25) + '-20q14-46 28-6t28-10q8-24 24-4" stroke="#DB2777"/><path d="M' + (x + 120) + '-45q24-14 26 8t28 8q22-26 30 4" stroke="#7C3AED"/><path d="M' + (x + 60) + '-10h70" stroke="#0891B2"/></g>';
+    // Placa
+    s += '<g transform="translate(-146 -138)"><path d="M-30 30V74M30 30V74" stroke="#78563B" stroke-width="5"/><rect x="-49" y="-14" width="98" height="46" rx="6" fill="#FFF7E0" stroke="#78563B" stroke-width="3"/><text y="5" font-size="17.5" text-anchor="middle" fill="#3B2A1D">PISTA DE</text><text y="23" font-size="17.5" text-anchor="middle" fill="#3B2A1D">SKATE</text></g>';
+    // Chão
+    s += '<rect x="' + esq + '" y="6" width="' + v.w + '" height="' + (v.y + v.h - 6) + '" fill="url(#g-chao)"/><rect x="' + esq + '" y="6" width="' + v.w + '" height="3" fill="#64748B" opacity=".5"/>';
+    if (v.y + v.h > 60) s += '<path d="M' + esq + ' 52H' + dir + '" stroke="#fff" stroke-width="5" stroke-dasharray="34 26" opacity=".65"/>';
+    return s;
+  }
+
+  function fundoPalco(v) {
+    var esq = v.x, dir = v.x + v.w, fim = v.y + v.h, s = '', x;
+    s += '<rect x="' + esq + '" y="' + v.y + '" width="' + v.w + '" height="' + v.h + '" fill="url(#g-palco)"/>';
+    for (x = Math.floor(esq / 44) * 44; x < dir; x += 44)
+      s += '<rect x="' + x + '" y="' + v.y + '" width="20" height="' + (CHAO_PALCO - v.y) + '" fill="#fff" opacity=".025"/>';
+    s += '<rect x="' + esq + '" y="' + CHAO_PALCO + '" width="' + v.w + '" height="' + (fim - CHAO_PALCO) + '" fill="url(#g-tabuas)"/><rect x="' + esq + '" y="' + CHAO_PALCO + '" width="' + v.w + '" height="4" fill="#D9995F"/>';
+    for (x = -600; x <= 600; x += 60) s += '<path d="M' + x * .8 + ' ' + CHAO_PALCO + 'L' + x * 1.25 + ' ' + (CHAO_PALCO + 140) + '" stroke="#3B1F0E" stroke-width="2" opacity=".45"/>';
+    // Cortinas nas laterais e em cima
+    var pano = Math.max(15, (v.w - 400) / 2.4);
+    [1, -1].forEach(function (lado) {
+      var b = lado > 0 ? esq : dir, l = pano * lado;
+      s += '<path d="M' + b + ' ' + v.y + 'H' + (b + l * 1.25) + 'Q' + (b + l * 1.1) + ' ' + (v.y + v.h * .5) + ' ' + (b + l * .62) + ' ' + (CHAO_PALCO - 62) + 'Q' + (b + l) + ' ' + (CHAO_PALCO - 20) + ' ' + (b + l) + ' ' + (CHAO_PALCO + 12) + 'H' + b + 'Z" fill="url(#g-pano)" stroke="#4C0519" stroke-width="2"/>';
+    });
+    var sanefa = '', larg = v.w / Math.round(v.w / 58), alt = Math.max(13, (v.h - 336) * .28);
+    for (x = 0; x < Math.round(v.w / 58); x++) sanefa += 'q' + larg / 2 + ' ' + alt * .9 + ' ' + larg + ' 0';
+    s += '<path d="M' + esq + ' ' + v.y + 'v' + alt * .7 + sanefa + 'V' + v.y + 'Z" fill="url(#g-pano)" stroke="#FBBF24" stroke-width="2.5"/>';
+    return s;
+  }
+
+  /* ── Estado ─────────────────────────────────────────────────── */
+  var partida, indice, soma, registros;
+  var d;                    // desafio atual
+  var abertura;             // graus de OA até OB (pode ter casas decimais)
+  var tentativas, pistas, mexeu, ocupado, encerrado, anterior;
+  var tela = 'jogo';
+  var skateEm, visao = null, escala = 1;
+
+  function cena() { return CENAS[d.cena]; }
+  function direcaoOB() { return d.base + abertura; }
+  function bandeiraEm() { return CORRIDA * Math.sin(rad(d.grau)); }
+
+  /* ── Cena: montagem e atualização ───────────────────────────── */
+  function ajustarVisao() {
+    if (tela !== 'jogo') return;
+    var caixa = cena().caixa, r = el('svg').getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    escala = Math.min(r.width / caixa.w, r.height / caixa.h);
+    var w = r.width / escala, h = r.height / escala, sobra = h - caixa.h;
+    visao = { w: w, h: h, x: caixa.x - (w - caixa.w) / 2, y: caixa.y - sobra + Math.min(sobra * .4, 70) };
+    el('svg').setAttribute('viewBox', [visao.x, visao.y, w, h].join(' '));
+    el('c-fundo').innerHTML = d.cena === 'rampa' ? fundoRampa(visao) : fundoPalco(visao);
+    var linha = el('alvo-lado'), ponta = el('alvo-ponta');
+    linha.setAttribute('stroke-width', Math.max(34, 52 / escala));
+    ponta.setAttribute('r', Math.max(24, 30 / escala));
+    if (d.grau === 90 && pistas >= 2) desenharReferencia();
+  }
+
+  function montarCena() {
+    var c = cena(), rampa = d.cena === 'rampa', L = c.lado;
+    ['c-transferidor', 'c-luz', 'c-guias', 'c-arco', 'c-medida', 'c-festa', 'c-frente'].forEach(function (id) { el(id).innerHTML = ''; });
+
+    el('c-base').setAttribute('transform', 'rotate(' + -d.base + ')');
+    el('c-base').innerHTML = (rampa
+        ? '<rect x="0" y="-6" width="' + c.base + '" height="12" rx="4" fill="url(#g-base)" stroke="#064E3B" stroke-width="2"/>'
+        : '<rect x="0" y="-6.5" width="' + c.base + '" height="13" rx="6" fill="url(#g-base)" stroke="#022C22" stroke-width="2"/>')
+      + '<g transform="translate(' + c.base + ' 0) rotate(' + d.base + ')">' + bola('A', '#059669') + '</g>';
+
+    if (rampa) {
+      var f = -bandeiraEm(), almofada = f - FOLGA_SKATE - 20;
+      var vitorX = bandeiraEm() > 86 ? -42 : almofada - 62;
+      el('c-atras').innerHTML = '<g id="vitor" transform="translate(' + vitorX + ' -3)">' + desenharVitor(false) + '</g>'
+        + '<g transform="translate(' + f + ' -4)"><path d="M0 0V-66" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M0 0V-66" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/><path d="M1-66Q14-74 24-64T44-62L36-52L44-42Q32-36 22-44T1-44Z" transform="scale(-.8 1)" fill="#F59E0B" stroke="#92400E" stroke-width="2.5" stroke-linejoin="round"/></g>'
+        + '<rect x="' + (visao ? Math.min(visao.x, -700) : -700) + '" y="-6" width="700" height="12" fill="#E2E8F0" stroke="#64748B" stroke-width="1.5"/>'
+        + '<path d="M' + (f - 9) + '-6h18v12h-18Z" fill="#F59E0B"/>'
+        + '<g id="almofadas" transform="translate(' + almofada + ' -6)" stroke="#1E293B" stroke-width="2"><rect x="-38" y="-15" width="38" height="15" rx="7" fill="#7C3AED"/><rect x="-36" y="-29" width="35" height="15" rx="7" fill="#EC4899"/><rect x="-37" y="-43" width="35" height="15" rx="7" fill="#0EA5E9"/></g>'
+        + '<g id="apoio"></g>';
+      el('peca').innerHTML = '<rect x="0" y="-6" width="' + L + '" height="12" rx="3" fill="url(#g-rampa)" stroke="#7C2D12" stroke-width="2"/>'
+        + '<path d="M26-6v12M50-6v12M74-6v12M98-6v12" stroke="#7C2D12" stroke-width="1.5" opacity=".45"/>'
+        + '<g id="trava"><rect x="' + (SKATE_INICIO - 28) + '" y="-15" width="6" height="11" rx="2" fill="#1D4ED8" stroke="#1E293B" stroke-width="1.5"/></g>';
+    } else {
+      el('c-atras').innerHTML = '<ellipse cx="0" cy="' + (CHAO_PALCO + 9) + '" rx="48" ry="8" fill="#000" opacity=".35"/>'
+        + '<path d="M-8 0H8L13 ' + (CHAO_PALCO - 4) + 'H-13Z" fill="#64748B" stroke="#1E293B" stroke-width="2"/><path d="M-4 0L-7 ' + (CHAO_PALCO - 6) + '" stroke="#CBD5E1" stroke-width="3" opacity=".7"/>'
+        + '<path d="M-38 ' + (CHAO_PALCO + 8) + 'Q-36 ' + (CHAO_PALCO - 8) + ' 0 ' + (CHAO_PALCO - 8) + 'T38 ' + (CHAO_PALCO + 8) + 'Z" fill="#475569" stroke="#1E293B" stroke-width="2"/>';
+      el('c-luz').innerHTML = '<g id="dica-luz"></g><path id="facho" d="M103-14L620-104V104L103 14Z" fill="url(#g-facho)" opacity="0"/>';
+      el('peca').innerHTML = '<rect x="0" y="-5" width="' + L + '" height="10" rx="5" fill="url(#g-metal)" stroke="#1E293B" stroke-width="2"/>'
+        + '<path d="M56-10Q56-14 61-14H84L100-19V19L84 14H61Q56 14 56 10Z" fill="url(#g-lampada)" stroke="#451A03" stroke-width="2.5" stroke-linejoin="round"/><path d="M66-14V14M74-14V14" stroke="#451A03" stroke-width="2" opacity=".55"/>'
+        + '<ellipse id="lente" cx="101" rx="5" ry="18" fill="#94A3B8" stroke="#451A03" stroke-width="2"/>';
+    }
+    el('peca').innerHTML += '<g class="convite" id="convite" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><g stroke="#1E293B" stroke-width="10">' + setas(L) + '</g><g stroke="#FCD34D" stroke-width="5">' + setas(L) + '</g></g>'
+      + '<g transform="translate(' + L + ' 0)"><circle class="anel-foco" r="22" fill="none" stroke="#fff" stroke-width="9"/><circle class="anel-foco" r="22" fill="none" stroke="#1D4ED8" stroke-width="5"/><g id="bola-b">' + bola('B', '#F59E0B') + '</g></g>'
+      + '<path id="alvo-lado" class="alvo" d="M24 0H' + L + '" stroke-linecap="round"/><circle id="alvo-ponta" class="alvo" cx="' + L + '"/>';
+    el('c-frente').innerHTML = (rampa ? '<g id="skate">' + SKATE + '</g>' : '<g id="estrela"></g>') + bola('O', '#334155', 13);
+    el('peca').setAttribute('aria-label', rampa ? 'Lado OB, a rampa. Use as setas para abrir ou fechar o ângulo.' : 'Lado OB, a alavanca. Use as setas para abrir ou fechar o ângulo.');
+    skateEm = SKATE_INICIO;
+    ajustarVisao();
+    atualizarPeca();
+  }
+
+  // Duas setinhas em volta de B, uma para cada lado: convidam a girar sem dizer para onde.
+  function setas(L) {
+    function seta(sinal) {
+      var a = ponto(L, 11 * sinal), b = ponto(L, 20 * sinal);
+      return '<path d="M' + xy(a) + 'A' + L + ' ' + L + ' 0 0 ' + (sinal > 0 ? 0 : 1) + ' ' + xy(b) + '"/>'
+        + '<path transform="translate(' + xy(b) + ') rotate(' + (-20 * sinal) + ')" d="M-7 ' + 7 * sinal + 'L0 0L7 ' + 7 * sinal + '"/>';
+    }
+    return seta(1) + seta(-1);
+  }
+
+  function atualizarPeca() {
+    var g = direcaoOB();
+    el('peca').setAttribute('transform', 'rotate(' + -g + ')');
+    el('bola-b').setAttribute('transform', 'rotate(' + g + ')');
+    if (d.cena === 'rampa') {
+      var topo = ponto(96, g), meio = { x: (topo.x + 116) / 2, y: (topo.y + 2) / 2 };
+      el('apoio').innerHTML = '<path d="M116 2L' + xy(topo) + '" stroke="#334155" stroke-width="6" stroke-linecap="round"/><path d="M116 2L' + xy(meio) + '" stroke="#64748B" stroke-width="10" stroke-linecap="round"/>';
+      moverSkate(skateEm);
+    } else {
+      el('facho').setAttribute('transform', 'rotate(' + -g + ')');
+    }
+  }
+
+  // Caminho do skate: s > 0 é a rampa, s < 0 é a pista. Cada eixo segue o caminho, e a prancha inclina junto.
+  function caminho(s) {
+    var naRampa = limitar((s + 8) / 16, 0, 1);
+    var p = s > 0 ? ponto(s, abertura) : { x: s, y: 0 }, inclinacao = rad(abertura) * naRampa;
+    return { x: p.x - 7 * Math.sin(inclinacao), y: p.y - 7 * Math.cos(inclinacao) };
+  }
+  function moverSkate(s) {
+    skateEm = s;
+    var a = caminho(s - 11), b = caminho(s + 11);
+    el('skate').setAttribute('transform', 'translate(' + (a.x + b.x) / 2 + ' ' + (a.y + b.y) / 2 + ') rotate(' + Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + ')');
+  }
+
+  function etiqueta(texto, p, estilo) {
+    var e = Math.min(1, 28 / (19 * escala)), larg = texto.length * 11 + 14;
+    var fundo = estilo === 'antiga' ? 'fill="#F1F5F9" stroke="#475569" stroke-width="2" stroke-dasharray="4 3"' : 'fill="#FEF3C7" stroke="#B45309" stroke-width="2.5"';
+    return '<g transform="translate(' + xy(p) + ') scale(' + e + ')"><rect x="' + -larg / 2 + '" y="-13" width="' + larg + '" height="26" rx="10" ' + fundo + '/><text y="7" font-size="19" text-anchor="middle" fill="#1A1A2E">' + texto + '</text></g>';
+  }
+
+  function mostrarMedida(u) {
+    var meio = u / 2, r = Math.max(74, (d.cena === 'rampa' ? 21 : 31) / Math.sin(rad(Math.max(meio, 1))));
+    var lugar = u < (d.cena === 'rampa' ? 21 : 38) ? ponto(76, d.base - 23) : ponto(r, d.base + meio);
+    el('c-arco').innerHTML = u ? '<path d="' + setor(48, d.base, d.base + u) + '" fill="#FCD34D" fill-opacity=".6"/><path d="' + arco(48, d.base, d.base + u) + '" fill="none" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>' : '';
+    if (u === 90) el('c-arco').innerHTML += '<path transform="rotate(' + -d.base + ')" d="M26 0V-26H0" fill="none" stroke="#7C2D12" stroke-width="3"/>';
+    el('c-medida').innerHTML = etiqueta(u + '°', lugar);
+    el('peca').setAttribute('aria-valuetext', 'Você abriu ' + u + '°.');
+  }
+
+  // Tentativa anterior: linha tracejada com a medida, para calibrar a próxima.
+  function desenharGuias() {
+    var s = '', c = cena();
+    if (pistas >= 2 && d.grau !== 90) s += '<g id="referencia" transform="rotate(' + -d.base + ')">' + linhaDupla('M0 0V' + -(c.transferidor - 48), '#1D4ED8') + linhaDupla('M22 0V-22H0', '#1D4ED8', true) + '</g>';
+    if (anterior !== null) {
+      s += linhaDupla('M0 0L' + xy(ponto(c.lado + 16, d.base + anterior)), '#475569');
+      var escondeEtiqueta = encerrado && d.cena === 'palco' && Math.abs(anterior - d.grau) < 20;
+      if (!escondeEtiqueta) s += etiqueta(anterior + '°', ponto(c.lado + 38, d.base + Math.max(anterior, 14)), 'antiga');
+    }
+    el('c-guias').innerHTML = s;
+    if (d.grau === 90 && pistas >= 2) desenharReferencia();
+  }
+  function linhaDupla(caminhoSvg, cor, cheia) {
+    return '<path d="' + caminhoSvg + '" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/><path d="' + caminhoSvg + '" fill="none" stroke="' + cor + '" stroke-width="3"' + (cheia ? '' : ' stroke-dasharray="8 6"') + '/>';
+  }
+
+  // Quando o pedido É o ângulo reto, a referência fica separada (uma folha no canto): em O ela seria a resposta.
+  function desenharReferencia() {
+    var velha = el('folha'); if (velha) velha.remove();
+    el('c-guias').insertAdjacentHTML('beforeend', '<g id="folha" transform="translate(-172 ' + (CHAO_PALCO - 6) + ')"><path d="M0 0V-66H34L48-52V0Z" fill="#fff" stroke="#94A3B8" stroke-width="1.5"/><path d="M34-66V-52H48" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/><path d="M12-42H36M12-32H36" stroke="#CBD5E1" stroke-width="3"/><path d="M0-52V0H46" fill="none" stroke="#1D4ED8" stroke-width="4" stroke-dasharray="8 5"/><path d="M0-15H15V0" fill="none" stroke="#1D4ED8" stroke-width="3"/></g>');
+  }
+
+  function desenharTransferidor() {
+    var R = cena().transferidor, r = R - 42, s = '', g;
+    s += '<path d="M' + R + ' 0A' + R + ' ' + R + ' 0 0 0 ' + -R + ' 0H' + -r + 'A' + r + ' ' + r + ' 0 0 1 ' + r + ' 0Z" fill="#D1FAE5" fill-opacity=".9" stroke="#059669" stroke-width="2.5"/>';
+    for (g = 0; g <= 180; g += 10) s += '<path d="M' + xy(ponto(R - 1, g)) + 'L' + xy(ponto(R - (g % 30 ? 8 : 13), g)) + '" stroke="#064E3B" stroke-width="' + (g % 30 ? 2 : 3) + '"/>';
+    for (g = 0; g <= 180; g += 30) {
+      var p = ponto(R - 27, g === 0 ? 9 : g === 180 ? 171 : g);
+      s += '<text transform="translate(' + xy(p) + ') rotate(' + d.base + ')" y="6" font-size="18" text-anchor="middle" fill="#064E3B">' + g + '</text>';
+    }
+    el('c-transferidor').setAttribute('transform', 'rotate(' + -d.base + ')');
+    el('c-transferidor').innerHTML = s;
+  }
+
+  /* ── Consequências ──────────────────────────────────────────── */
+  function descerSkate(u, certo, fim) {
+    var alvo = bandeiraEm(), passou = !certo && u > d.grau;
+    var distancia = certo ? alvo : passou ? alvo + FOLGA_SKATE : Math.min(CORRIDA * Math.sin(rad(u)), alvo - FOLGA_SKATE);
+    el('trava').setAttribute('opacity', 0);
+    if (u < 4) {   // sem abertura o skate só balança
+      animar(700, function (t) { moverSkate(SKATE_INICIO + Math.sin(t * Math.PI * 4) * 4 * (1 - t)); }, fim);
+      return;
+    }
+    var descida = 1000 - 450 * Math.sin(rad(u));
+    var pista = Math.max(320, 1.35 * descida * distancia / SKATE_INICIO);   // mantém a velocidade ao passar por O
+    som.rolar((descida + pista) / 1000);
+    animar(descida, function (t) { moverSkate(SKATE_INICIO * (1 - t * t)); }, function () {
+      animar(passou ? pista * .7 : pista, function (t) {
+        moverSkate(-distancia * (passou ? 1 - Math.pow(1 - t, 1.3) : 1 - (1 - t) * (1 - t)));
+      }, passou ? baterNasAlmofadas : fim);
+    });
+    function baterNasAlmofadas() {
+      som.almofada();
+      var pilha = el('almofadas'), lugar = pilha.getAttribute('transform');
+      animar(420, function (t) {
+        var amassa = Math.sin(t * Math.PI) * (1 - t * .4);
+        pilha.setAttribute('transform', lugar + ' translate(' + -5 * amassa + ' 0) skewX(' + 7 * amassa + ') scale(' + (1 - .1 * amassa) + ' 1)');
+        moverSkate(-distancia - 4 * amassa);
+      }, function () { pilha.setAttribute('transform', lugar); fim(); });
+    }
+  }
+
+  function acenderHolofote(u, certo, fim) {
+    som.acender();
+    el('lente').setAttribute('fill', '#FEF9C3');
+    animar(850, function (t) {
+      var pisca = t < .12 ? .6 : t < .24 ? .08 : t < .34 ? .5 : .5 + .5 * suave((t - .34) / .66);
+      el('facho').setAttribute('opacity', pisca);
+    }, function () {
+      if (certo) mostrarEstrela(true, fim);
+      else if (tentativas >= MAX_TENTATIVAS) mostrarEstrela(false, fim);
+      else { indicarLado(u); fim(); }
+    });
+  }
+
+  function mostrarEstrela(acesa, fim) {
+    var p = ponto(RAIO_ESTRELA, d.base + d.grau), e = el('estrela');
+    e.innerHTML = desenharEstrela(acesa);
+    animar(420, function (t) { e.setAttribute('transform', 'translate(' + xy(p) + ') scale(' + Math.max(0, mola(t)) + ')'); }, fim);
+  }
+
+  // Brilho largo e seta de tamanho fixo: dizem para que lado girar, não quanto.
+  function indicarLado(u) {
+    var sinal = d.grau > u ? 1 : -1;
+    var ate = limitar(u + sinal * 72, -4, 184), ponta = limitar(u + sinal * 40, 4, 176), de = u + sinal * 13;
+    var s = '<path d="' + setor(185, d.base + de, d.base + ate) + '" fill="#A78BFA" opacity=".55" filter="url(#f-difuso)"/>';
+    if (Math.abs(ponta - de) > 8) {
+      var p = ponto(150, d.base + ponta);
+      s += '<g fill="none" stroke="#FCD34D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="' + arco(150, d.base + de, d.base + ponta) + '" stroke-dasharray="1 11"/><path transform="translate(' + xy(p) + ') rotate(' + -(d.base + ponta) + ')" d="M-9 ' + 9 * sinal + 'L0 0L9 ' + 9 * sinal + '"/></g>';
+    }
+    el('dica-luz').innerHTML = s;
+  }
+
+  function festejar() {
+    if (d.cena === 'rampa') {
+      var v = el('vitor'), lugar = v.getAttribute('transform');
+      v.innerHTML = desenharVitor(true);
+      animar(1100, function (t) { v.setAttribute('transform', lugar + ' translate(0 ' + -13 * Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t * .6) + ')'); }, function () { v.setAttribute('transform', lugar); });
+    }
+    if (menosMovimento.matches) return;
+    var festaDe = d, centro = d.cena === 'rampa' ? { x: -bandeiraEm(), y: -50 } : ponto(RAIO_ESTRELA, d.base + d.grau);
+    var cores = ['#F59E0B', '#EC4899', '#34D399', '#38BDF8', '#A78BFA', '#FDE047'], papeis = [];
+    for (var i = 0; i < 22; i++) papeis.push({ g: Math.random() * 360, v: 45 + Math.random() * 65, giro: Math.random() * 700, cor: cores[i % cores.length] });
+    animar(1300, function (t) {
+      if (d !== festaDe) return;   // o próximo desafio já começou
+      el('c-festa').innerHTML = t === 1 ? '' : papeis.map(function (p) {
+        var q = ponto(p.v * (1 - Math.pow(1 - t, 3)), p.g);
+        return '<rect x="-3.5" y="-5" width="7" height="10" rx="1.5" fill="' + p.cor + '" opacity="' + (1 - t * t) + '" transform="translate(' + (centro.x + q.x) + ' ' + (centro.y + q.y + 70 * t * t) + ') rotate(' + p.giro * t + ')"/>';
+      }).join('');
+    });
+  }
+
+  /* ── Painel, botões e fluxo do desafio ──────────────────────── */
+  function falar(humor, titulo, texto, jeito) {
+    var caixa = el('fala');
+    caixa.className = 'fala ' + (jeito || '');
+    el('angus').innerHTML = desenharAngus(humor);
+    el('fala-texto').innerHTML = (titulo ? '<strong>' + titulo + '</strong> ' : '') + texto;
+    caixa.scrollTop = 0;
+    if (jeito) { void caixa.offsetWidth; caixa.classList.add('reage'); }
+  }
+
+  function atualizarComandos() {
+    var parado = ocupado || encerrado;
+    el('fechar').disabled = el('abrir').disabled = parado;
+    el('peca').setAttribute('aria-disabled', parado);
+    el('peca').classList.toggle('presa', parado);
+
+    var pista = el('pista'), proxima = pistas + 1;
+    pista.disabled = parado || pistas >= 3;
+    pista.classList.toggle('aviso', proxima === 3);
+    pista.classList.toggle('pulsa', tentativas > 0 && !parado && pistas < 3);
+    pista.textContent = proxima === 3 ? 'Usar o transferidor: vale até 7 pontos' : pistas >= 3 ? 'Pistas usadas' : 'Pista ' + proxima + ' de 3';
+
+    var acao = el('acao');
+    acao.disabled = ocupado || (!encerrado && !mexeu);
+    acao.textContent = !encerrado ? cena().testar : indice === TOTAL - 1 ? 'Ver resultado' : 'Próximo desafio';
+
+    el('tentativa').textContent = 'Tentativa ' + Math.min(tentativas + (parado ? 0 : 1), MAX_TENTATIVAS) + ' de ' + MAX_TENTATIVAS;
+    el('pontos').textContent = soma + (soma === 1 ? ' ponto' : ' pontos');
+  }
+
+  function iniciarPartida() {
+    partida = montarPartida();
+    indice = 0; soma = 0; registros = []; tela = 'jogo';
+    el('fim').hidden = true;
+    el('jogo').hidden = false;
+    iniciarDesafio();
+  }
+
+  function iniciarDesafio() {
+    d = partida[indice];
+    abertura = posicaoInicial(d);
+    tentativas = 0; pistas = 0; mexeu = false; ocupado = false; encerrado = false; anterior = null;
+    registros.push({ desafio: d, primeira: null, erros: [], pontos: 0 });
+
+    el('andamento').textContent = (indice + 1) + ' de ' + TOTAL + ' · Nível ' + d.nivel;
+    el('trilha').innerHTML = partida.map(function (x, i) { return '<i class="' + (i < indice ? 'feito' : i === indice ? 'agora' : '') + '"></i>'; }).join('');
+    el('lugar').textContent = d.lugar;
+    el('pedido').innerHTML = d.texto;
+    montarCena();
+    el('convite').classList.add('liga');
+    el('peca').setAttribute('aria-valuetext', 'Posição inicial. Gire e teste para ver a medida.');
+    atualizarComandos();
+    falar('neutro', '', d.nivel === 3 ? 'Aqui a base não acompanha o chão. O ângulo é a abertura entre os lados OA e OB.' : cena().convite);
+    window.scrollTo(0, 0);
+    el('peca').focus({ preventScroll: true });
+  }
+
+  function mexer(novaAbertura) {
+    if (ocupado || encerrado || tela !== 'jogo') return;
+    novaAbertura = limitar(novaAbertura, 0, cena().max);
+    if (novaAbertura === abertura) return;
+    if (!mexeu) comecarAjuste();
+    abertura = novaAbertura;
+    atualizarPeca();
+    som.girar();
+  }
+
+  // Primeiro movimento depois de um teste: apaga a medida e guarda a tentativa como tracejado.
+  function comecarAjuste() {
+    mexeu = true;
+    el('convite').classList.remove('liga');
+    el('peca').setAttribute('aria-valuetext', 'Posição ajustada. Teste para ver a medida.');
+    if (tentativas > 0) {
+      anterior = registros[indice].ultima;
+      el('c-arco').innerHTML = el('c-medida').innerHTML = '';
+      desenharGuias();
+      if (d.cena === 'rampa') { skateEm = SKATE_INICIO; el('trava').setAttribute('opacity', 1); }
+      else apagarHolofote();
+    }
+    atualizarComandos();
+  }
+  function apagarHolofote() {
+    el('facho').setAttribute('opacity', 0);
+    el('lente').setAttribute('fill', '#94A3B8');
+    el('dica-luz').innerHTML = '';
+  }
+
+  function testar() {
+    if (ocupado || encerrado || !mexeu) return;
+    var u = Math.round(abertura), registro = registros[indice];
+    soltarPeca(); pararRepeticao();
+    abertura = u;
+    atualizarPeca();
+    ocupado = true; mexeu = false; tentativas++;
+    if (registro.primeira === null) registro.primeira = u;
+    registro.ultima = u;
+    atualizarComandos();
+
+    var retorno = avaliar(d, u), certo = retorno.tipo === 'acerto';
+    (d.cena === 'rampa' ? descerSkate : acenderHolofote)(u, certo, function () {
+      mostrarMedida(u);
+      if (certo) {
+        var valor = PONTOS[tentativas - 1];
+        if (pistas >= 3) valor = Math.min(valor, LIMITE_COM_TRANSFERIDOR);
+        registro.pontos = valor;
+        soma += valor;
+        anterior = null; desenharGuias();
+        som.acerto(); festejar();
+        falar('feliz', retorno.titulo + ' +' + valor + ' pontos', retorno.texto, 'acerto');
+        encerrar();
+        return;
+      }
+      registro.erros.push(retorno.tipo);
+      som.erro();
+      if (tentativas < MAX_TENTATIVAS) {
+        falar('pensativo', retorno.titulo, retorno.texto, 'ajustar');
+        ocupado = false;
+        atualizarComandos();
+        el('peca').focus({ preventScroll: true });
+      } else {
+        falar('pensativo', 'Veja a posição pedida.', 'Você abriu ' + u + '°. Olhe a peça girar.', 'ajustar');
+        animar(1300, function () {}, function () { demonstrar(u); });
+      }
+    });
+  }
+
+  // Depois da 3ª tentativa, a própria peça gira até a posição pedida.
+  function demonstrar(u) {
+    var rampa = d.cena === 'rampa';
+    anterior = u; encerrado = true;
+    el('c-arco').innerHTML = el('c-medida').innerHTML = '';
+    desenharGuias();
+    if (rampa) skateEm = SKATE_INICIO;
+    animar(1100, function (t) { abertura = u + (d.grau - u) * suave(t); atualizarPeca(); }, function () {
+      if (rampa) descerSkate(d.grau, true, concluirDemonstracao);
+      else mostrarEstrela(true, concluirDemonstracao);
+    });
+    function concluirDemonstracao() {
+      mostrarMedida(d.grau);
+      var conta = d.conta ? d.conta + ' = ' + d.grau + '°. ' : '';
+      var explica = d.especial ? conceito(d) : (d.conta ? 'Esse ângulo ' : d.grau + '° ') + comparar(d.grau) + '.';
+      falar('neutro', 'Agora veja: assim é ' + d.grau + '°.', conta + explica, 'ajustar');
+      encerrar();
+    }
+  }
+
+  function encerrar() {
+    encerrado = true; ocupado = false;
+    atualizarComandos();
+    el('acao').focus({ preventScroll: true });
+  }
+
+  var pistaLiberadaEm = 0;
+  function usarPista() {
+    // A pausa evita que um toque duplo abra o transferidor (que custa pontos) sem querer.
+    if (ocupado || encerrado || pistas >= 3 || Date.now() < pistaLiberadaEm) return;
+    pistaLiberadaEm = Date.now() + 700;
+    pistas++;
+    if (pistas === 2) desenharGuias();
+    if (pistas === 3) desenharTransferidor();
+    som.pista();
+    falar('neutro', 'Pista ' + pistas, textoPista(d, pistas));
+    atualizarComandos();
+    if (pistas === 3) el('peca').focus({ preventScroll: true });
+  }
+
+  /* ── Tela final ─────────────────────────────────────────────── */
+  var DICAS = {
+    chao: 'Quando a base estiver torta, esqueça o chão: conte a abertura a partir do lado OA.',
+    lado: 'Comece sempre a contar pelo lado OA. É nele que o giro começa.',
+    classe: 'Antes de girar, compare com o ângulo reto: o pedido é menor ou maior que 90°?',
+    falta: 'Seu erro mais comum foi abrir pouco. Imagine o ângulo reto e abra um pouco mais.',
+    passou: 'Seu erro mais comum foi abrir demais. Imagine o ângulo reto e segure um pouco o giro.',
+    nenhum: 'Seu olho está calibrado! Tente de novo sem nenhuma pista.'
+  };
+
+  function dicaFinal() {
+    var contagem = {}, maior = 'nenhum';
+    registros.forEach(function (r) { r.erros.forEach(function (t) { contagem[t] = (contagem[t] || 0) + 1; }); });
+    Object.keys(contagem).forEach(function (t) { if (maior === 'nenhum' || contagem[t] > contagem[maior]) maior = t; });
+    return DICAS[maior];
+  }
+
+  function miniAngulo(pedido, estimativa) {
+    return '<svg viewBox="-34 -32 68 38" aria-hidden="true" fill="none" stroke-linecap="round"><path d="' + setor(13, 0, pedido) + '" fill="#A7F3D0"/><path d="M' + xy(ponto(29, pedido)) + 'L0 0H30" stroke="#047857" stroke-width="4" stroke-linejoin="round"/><path d="M0 0L' + xy(ponto(29, estimativa)) + '" stroke="#D97706" stroke-width="3" stroke-dasharray="4 5"/></svg>';
+  }
+
+  function mostrarFim() {
+    tela = 'fim';
+    var pct = Math.round(soma / (TOTAL * PONTOS[0]) * 100);
+    var media = Math.round(registros.reduce(function (s, r) { return s + Math.abs(r.primeira - r.desafio.grau); }, 0) / TOTAL);
+    var titulo = pct >= 85 ? 'Que olho para ângulos!' : pct >= 55 ? 'Seu olho está ficando afiado!' : 'Cada giro treina o seu olho!';
+    el('fim').innerHTML = '<section class="fim-resumo"><svg viewBox="-62 -66 124 92" aria-hidden="true">' + desenharAngus('feliz') + '</svg>'
+      + '<h2 id="fim-titulo" tabindex="-1">' + titulo + '</h2>'
+      + '<div class="fim-pontos">' + soma + ' <small>de 80 pontos</small></div>'
+      + '<p>Suas primeiras estimativas ficaram, em média, a <b>' + media + '°</b> do pedido.</p>'
+      + '<p class="fim-dica">' + dicaFinal() + '</p>'
+      + '<button class="botao" id="de-novo">Jogar de novo</button></section>'
+      + '<ol>' + registros.map(function (r) {
+        var p = r.desafio.grau, nome = r.desafio.nome === p + '°' ? p + '°' : r.desafio.nome + ' (' + p + '°)';
+        return '<li>' + miniAngulo(p, r.primeira) + '<div><b>pedido ' + nome + '</b>1ª estimativa ' + r.primeira + '° · diferença ' + Math.abs(r.primeira - p) + '°</div><span>+' + r.pontos + '</span></li>';
+      }).join('') + '</ol>';
+    el('jogo').hidden = true;
+    el('fim').hidden = false;
+    el('andamento').textContent = 'Fim da partida';
+    el('trilha').innerHTML = partida.map(function () { return '<i class="feito"></i>'; }).join('');
+    document.body.classList.add('com-concluir');
+    window.scrollTo(0, 0);
+    el('fim-titulo').focus({ preventScroll: true });
+    var abertoEm = Date.now();
+    el('de-novo').addEventListener('click', function () { if (Date.now() - abertoEm > 400) iniciarPartida(); });
+
+    // Se uma partida anterior já foi registrada, o botão volta pronto para uso.
+    var concluir = el('concluir-btn');
+    if (concluir && concluir.disabled && concluir.style.display === 'none') { concluir.disabled = false; concluir.textContent = 'Concluir atividade'; }
+    window.sabendoScore = pct;
+  }
+
+  /* ── Entrada: arrastar, botões e teclado ────────────────────── */
+  var arrasto = null;   // { id, direcao, livre } — "livre" é a abertura sem limite, para o dedo não descolar
+
+  function noDesenho(ev) {
+    var p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(el('svg').getScreenCTM().inverse());
+    return { g: Math.atan2(-p.y, p.x) * 180 / Math.PI, r: Math.hypot(p.x, p.y) };
+  }
+  function soltarPeca() { arrasto = null; el('peca').classList.remove('pegando'); }
+
+  el('peca').addEventListener('pointerdown', function (ev) {
+    if (ocupado || encerrado || arrasto || ev.button > 0) return;
+    arrasto = { id: ev.pointerId, direcao: noDesenho(ev).g, livre: abertura };
+    this.setPointerCapture(ev.pointerId);
+    this.classList.add('pegando');
+    this.focus({ preventScroll: true });
+    ev.preventDefault();
+  });
+  el('peca').addEventListener('pointermove', function (ev) {
+    if (!arrasto || ev.pointerId !== arrasto.id) return;
+    var agora = noDesenho(ev);
+    if (agora.r < 14) return;   // em cima do vértice a direção não tem sentido
+    var giro = ((agora.g - arrasto.direcao + 540) % 360) - 180;
+    arrasto.direcao = agora.g;
+    arrasto.livre += giro;
+    mexer(arrasto.livre);
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (tipo) {
+    el('peca').addEventListener(tipo, function (ev) { if (arrasto && ev.pointerId === arrasto.id) soltarPeca(); });
+  });
+  // Reforço para navegadores que ignoram touch-action dentro do SVG.
+  el('peca').addEventListener('touchstart', function (ev) { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
+
+  el('peca').addEventListener('keydown', function (ev) {
+    var passo = { ArrowUp: 2, ArrowRight: 2, ArrowDown: -2, ArrowLeft: -2, PageUp: 10, PageDown: -10 }[ev.key];
+    if (passo) {
+      if (ev.shiftKey && Math.abs(passo) === 2) passo /= 2;
+      ev.preventDefault();
+      mexer(abertura + passo);
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (!ev.repeat) testar();
+    }
+  });
+
+  var repeticao = null;
+  function pararRepeticao() { clearTimeout(repeticao); repeticao = null; }
+  function botaoDeGiro(id, passo) {
+    var botao = el(id), peloDedo = false;
+    function girar(espera) {
+      if (botao.disabled) return pararRepeticao();
+      mexer(abertura + passo);
+      repeticao = setTimeout(function () { girar(80); }, espera);
+    }
+    botao.addEventListener('pointerdown', function (ev) { if (ev.button > 0) return; pararRepeticao(); peloDedo = true; girar(380); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { botao.addEventListener(t, pararRepeticao); });
+    botao.addEventListener('click', function () { if (!peloDedo) mexer(abertura + passo); peloDedo = false; });
+    botao.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  }
+  botaoDeGiro('fechar', -2);
+  botaoDeGiro('abrir', 2);
+  window.addEventListener('blur', pararRepeticao);
+
+  el('pista').addEventListener('click', usarPista);
+  el('acao').addEventListener('keydown', function (ev) { if (ev.repeat) ev.preventDefault(); });
+  el('acao').addEventListener('click', function () {
+    if (ocupado) return;
+    if (!encerrado) testar();
+    else if (indice < TOTAL - 1) { indice++; iniciarDesafio(); }
+    else mostrarFim();
+  });
+
+  function atualizarSom() { el('som').setAttribute('aria-pressed', som.ligado()); }
+  el('som').addEventListener('click', function () { som.alternar(); atualizarSom(); });
+
+  if (window.ResizeObserver) new ResizeObserver(ajustarVisao).observe(el('cena'));
+  else window.addEventListener('resize', ajustarVisao);
+
+  atualizarSom();
+  iniciarPartida();
+
+  if (new URLSearchParams(window.location.search).get('teste') === '1') {
+    window.__simTeste = {
+      estado: function () { return { pedido: d.grau, base: d.base, nivel: d.nivel, tentativas: tentativas, ocupado: ocupado, tela: tela }; },
+      girarPara: function (graus) { mexer(graus); }
+    };
+  }
+})();
+</script>
+
+<!-- concluir-btn -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../../shared/gamification.js"></script>
+<script>
+(function() {
+  var SUPA_URL = "https://mmtrzxmitklpibfilbio.supabase.co";
+  var SUPA_KEY = "sb_publishable_ZgA70ikD1XRgEhxzz7aKzQ_TNSAsxQ_";
+  var DISCIPLINE = "mat";
+  var THEME_SLUG = "giros-angulos";
+  var ACTIVITY_TYPE = "simulador";
+  var supa = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+  var GAMI_CONFIG = {
+    characterName: "Angus",
+    characterEmoji: "📐",
+    characterImg:   "chars/giros-angulos-hd.png",
+    themeLabel:     "Giros e Ângulos · Matemática",
+    totalActivities: 4,
+    primaryColor: "#059669",
+    lightColor: "#34D399",
+    bgColor: "#ECFDF5",
+    glowRgb: "5,150,105",
+    backUrl: "../../index.html#theme-mat-giros-angulos",
+    activityType: ACTIVITY_TYPE,
+  };
+
+  var btn = document.createElement("button");
+  btn.id = "concluir-btn";
+  btn.textContent = "Concluir atividade";
+  btn.style.cssText = "display:none;position:fixed;bottom:24px;right:24px;z-index:9999;background:linear-gradient(135deg,#059669,#34D399);color:white;border:none;border-radius:50px;padding:14px 24px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(5,150,105,.4);font-family:sans-serif;transition:all .2s;";
+  document.body.appendChild(btn);
+
+  var _capturedScore = null;
+  function showBtn() {
+    if (typeof window._sabendoScoreInternal !== "number") return;
+    if (btn.style.display === "none") {
+      _capturedScore = Math.round(window._sabendoScoreInternal);
+      btn.style.display = "block";
+    }
+  }
+
+  var _sabendoScoreInternal = null;
+  try {
+    Object.defineProperty(window, 'sabendoScore', {
+      configurable: true,
+      get: function() { return _sabendoScoreInternal; },
+      set: function(v) { _sabendoScoreInternal = v; window._sabendoScoreInternal = v; showBtn(); }
+    });
+  } catch(e) {}
+
+  document.addEventListener('sabendo:criador-done', function() { window._sabendoScoreInternal = 100; showBtn(); });
+
+  var observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(m) {
+      var el = m.target;
+      if (m.attributeName === "style" && el.style && el.style.display === "block") {
+        var sig = (el.id || "") + " " + (el.className || "");
+        if (/result|score|gabarito|feedback|correc/i.test(sig)) showBtn();
+      }
+      if (m.attributeName === "class" && el.classList && el.classList.contains("show")) {
+        var sig2 = (el.id || "") + " " + (el.className || "");
+        if (/result|score|gabarito|feedback|correc/i.test(sig2)) showBtn();
+      }
+    });
+  });
+  observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class","style"] });
+
+  btn.addEventListener("click", async function() {
+    btn.textContent = "Registrando..."; btn.disabled = true;
+    var res = await supa.auth.getSession();
+    var sessData = res.data.session;
+    if (!sessData) {
+      btn.textContent = "Faca login no portal"; btn.style.background = "#EF4444";
+      setTimeout(function() { btn.textContent = "Concluir atividade"; btn.style.background = "linear-gradient(135deg,#059669,#34D399)"; btn.disabled = false; }, 3000);
+      return;
+    }
+    var uid = sessData.user.id;
+    var pontuacaoFinal = _capturedScore;
+    var today = new Date().toISOString().split("T")[0];
+    var existCheck = await supa.from("activity_log").select("id").eq("user_id",uid).eq("theme_slug",THEME_SLUG).eq("activity_type",ACTIVITY_TYPE).limit(1);
+    var isFirst = !existCheck.data || existCheck.data.length === 0;
+    await supa.from("activity_log").insert({ user_id:uid, discipline:DISCIPLINE, theme_slug:THEME_SLUG, activity_type:ACTIVITY_TYPE, score:pontuacaoFinal, is_first_attempt:isFirst });
+    var sr = await supa.from("streaks").select("*").eq("user_id",uid).single();
+    if (sr.data) {
+      var s = sr.data; var yest = new Date(); yest.setDate(yest.getDate()-1); var yStr = yest.toISOString().split("T")[0];
+      var ns = (s.last_activity_date===today)?s.current_streak:(s.last_activity_date===yStr)?s.current_streak+1:1;
+      await supa.from("streaks").update({ current_streak:ns, longest_streak:Math.max(ns,s.longest_streak), last_activity_date:today, total_activities:s.total_activities+1, updated_at:new Date().toISOString() }).eq("user_id",uid);
+    }
+    btn.style.display = "none";
+    if (window.SabendoGamification) await SabendoGamification.run(supa, uid, THEME_SLUG, DISCIPLINE, GAMI_CONFIG);
+  });
+})();
+</script>
+<script src="../../shared/portal-back.js"></script>
+</body>
+</html>
