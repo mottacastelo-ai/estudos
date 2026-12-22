@@ -57,8 +57,8 @@ Portal autentica localmente e exibe conteúdo personalizado
 |---|---|---|---|
 | `andre@sabendo.app` | *(senha definida por Léo)* | estudos | 5 |
 | `lis@sabendo.app` | *(senha definida por Léo)* | estudos-2ano | 2 |
-| `teste-andre@sabendo.app` | `teste1234` | estudos | 5 |
-| `teste-lis@sabendo.app` | `teste1234` | estudos-2ano | 2 |
+| `teste-andre@sabendo.app` | *(senha definida por Léo)* | estudos | 5 |
+| `teste-lis@sabendo.app` | *(senha definida por Léo)* | estudos-2ano | 2 |
 
 ---
 
