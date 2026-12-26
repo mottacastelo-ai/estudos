@@ -487,6 +487,27 @@ A mesma explicação, começando com "Correto!" ou "Exato!", era mostrada a quem
 
 ---
 
+## ERR-009 — Carta Lendária virava Épica ao refazer uma atividade
+
+**Arquivo afetado:** `shared/gamification.js` (só portal do 5º ano; o do 2º ano não tem raridade)
+**Data:** 2026-12-26
+**Tipo:** Gamificação
+
+### Causa raiz
+
+A Lendária exige que todos os registros do tema sejam de primeira tentativa. Refazer qualquer atividade, mesmo com 100, criava um registro de nova tentativa, a raridade era recalculada como Épica, e `saveCard()` gravava por cima da carta guardada. Uma atividade nova com nota baixa também podia rebaixar a carta.
+
+### Correção aplicada
+
+`run()` só grava quando o tema ainda não tem carta ou quando a raridade melhora; senão, mantém e exibe a guardada. Na primeira gravação, `ignoreDuplicates` impede sobrescrever uma carta existente se a leitura anterior falhar.
+
+### Regra para a squad
+
+- A carta só sobe de raridade, nunca desce.
+- Cartas rebaixadas antes da correção não voltam sozinhas à raridade anterior.
+
+---
+
 ## Checklist anti-bug para `gerador-atividades`
 
 Antes de finalizar qualquer arquivo HTML de atividade, verificar:

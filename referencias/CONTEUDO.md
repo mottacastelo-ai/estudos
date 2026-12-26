@@ -1,5 +1,5 @@
 # Conteúdo do Portal — Estado Atual
-**Última atualização:** 2026-12-22
+**Última atualização:** 2026-12-26
 
 ---
 

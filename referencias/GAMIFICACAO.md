@@ -90,6 +90,7 @@ Curva exponencial (`pow(t, 3.2)`) via `getStages(n)` para temas com N ≠ 8.
 - **Primeira conclusão** do tema (prevRarity = null)
 - **Raridade melhorou** em retry (ex: Comum → Rara)
 - NÃO dispara se o aluno refez atividades sem melhorar a raridade
+- A carta guardada só sobe de raridade, nunca desce (ERR-009)
 
 ### Cálculo de raridade (calcRarity)
 

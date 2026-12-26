@@ -704,10 +704,11 @@
     return { rarity: avg >= 90 ? "epica" : avg >= 70 ? "rara" : "comum", avg: avg };
   }
 
-  async function saveCard(supa, uid, themeSlug, discipline, rarity) {
+  // onlyIfNew: grava só se o tema ainda não tem carta; nunca sobrescreve uma existente (ERR-009).
+  async function saveCard(supa, uid, themeSlug, discipline, rarity, onlyIfNew) {
     await supa.from("cards").upsert(
       { user_id: uid, theme_slug: themeSlug, discipline: discipline, rarity: rarity },
-      { onConflict: "user_id,theme_slug" }
+      { onConflict: "user_id,theme_slug", ignoreDuplicates: !!onlyIfNew }
     );
   }
 
@@ -1080,11 +1081,16 @@
 
       var result = await calcRarity(supa, uid, themeSlug);
       rarity = result.rarity; avgPct = result.avg;
-      await saveCard(supa, uid, themeSlug, discipline, rarity);
-
       // Reveal só se: primeira vez OU raridade melhorou
       var RARITY_ORDER = ["comum", "rara", "epica", "lendepica", "lendaria"];
       rarityImproved = RARITY_ORDER.indexOf(rarity) > RARITY_ORDER.indexOf(prevRarity || "");
+
+      // A carta só sobe de raridade: refazer uma atividade nunca rebaixa a que já foi ganha (ERR-009)
+      if (!prevRarity || rarityImproved) {
+        await saveCard(supa, uid, themeSlug, discipline, rarity, !prevRarity);
+      } else {
+        rarity = prevRarity;
+      }
     }
 
     // Reinforcement: popula fila na primeira conclusão total
