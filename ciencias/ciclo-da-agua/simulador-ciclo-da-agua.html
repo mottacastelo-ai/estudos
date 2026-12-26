@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador da Chuva — O Ciclo da Água</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --cien: #0284C7; --cien-light: #38BDF8; --cien-bg: #F0F9FF; --cien-dark: #075985;
+  --border: #BAE6FD; --text: #1A1A2E; --muted: #4B5563;
+}
+body { font-family: "Baloo 2", cursive; font-size: 16px; line-height: 1.25; background: var(--cien-bg); color: var(--text); }
+button { font-family: inherit; color: inherit; cursor: pointer; border: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 4px solid #7C2D12; outline-offset: 2px; }
+[hidden] { display: none !important; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+/* O botão Concluir é fixo no canto: depois da primeira partida, a faixa de baixo fica só para ele. */
+.com-concluir .app { height: 100vh; height: 100svh; padding-bottom: 84px; }
+.com-concluir .jogo, .com-concluir .fim { overflow-y: auto; min-height: 0; }
+
+/* Cabeçalho */
+.topo { flex: none; background: linear-gradient(120deg, #0C4A6E, #0369A1); color: #fff; padding: 4px 8px 8px; }
+.topo-linha { display: flex; align-items: center; gap: 8px; }
+.topo-titulo { flex: 1; min-width: 0; }
+.topo h1 { font-family: "Space Mono", monospace; font-size: 14px; letter-spacing: -.6px; line-height: 1.3; white-space: nowrap; }
+.topo-sub { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.icone-btn { width: 44px; height: 44px; flex: none; border-radius: 14px; background: rgba(255,255,255,.16); color: #fff; display: grid; place-items: center; }
+.icone-btn:hover { background: rgba(255,255,255,.28); }
+.icone-btn:focus-visible { outline-color: #FDE047; }
+.icone-btn svg { width: 24px; height: 24px; }
+.icone-btn[aria-pressed="true"] .mudo, .icone-btn[aria-pressed="false"] .ondas { display: none; }
+.pontos { font-family: "Space Mono", monospace; font-weight: 700; font-size: 14px; letter-spacing: -.5px; background: #fff; color: var(--cien-dark); border-radius: 99px; padding: 4px 9px; white-space: nowrap; }
+.trilha { display: flex; gap: 4px; margin-top: 6px; }
+.trilha i { flex: 1; height: 6px; border-radius: 9px; background: rgba(255,255,255,.25); }
+.trilha i.feito { background: var(--cien-light); }
+.trilha i.agora { background: #FCD34D; }
+
+/* Jogo: uma coluna no celular */
+.jogo { flex: 1; display: grid; gap: 8px; padding: 8px; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(270px, 1fr) auto auto; grid-template-areas: "pedido" "cena" "fala" "comandos"; }
+
+.pedido { grid-area: pedido; background: #fff; border: 2px solid var(--border); border-radius: 16px; padding: 5px 12px 7px; }
+.pedido-linha { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.pedido-linha span:first-child { color: #0369A1; }
+.pedido h2 { font-size: 18px; font-weight: 700; line-height: 1.3; }
+.pedido b { font-weight: 900; color: #075985; background: #E0F2FE; border-radius: 6px; padding: 0 4px; }
+
+.cena { grid-area: cena; position: relative; border-radius: 20px; overflow: hidden; border: 3px solid #0C4A6E; box-shadow: 0 6px 0 #BAE6FD; margin-bottom: 4px; }
+.cena > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; font-family: "Baloo 2", cursive; font-weight: 800; }
+.cena > svg > g:not(.toque) { pointer-events: none; }
+.sol { outline: none; }
+.sol.solto { cursor: grab; touch-action: none; }
+.sol.pegando { cursor: grabbing; }
+.sol .alvo { fill: transparent; pointer-events: all; }
+.sol.solto .alvo { touch-action: none; }
+.anel-foco { opacity: 0; }
+.sol:focus-visible .anel-foco { opacity: 1; }
+.canteiro-alvo { fill: transparent; pointer-events: all; }
+.podem .canteiro-alvo { cursor: pointer; }
+.convite { opacity: 0; }
+.convite.liga { opacity: 1; animation: pisca 1.3s ease-in-out infinite; }
+.brilho { animation: pisca 1.5s ease-in-out infinite; }
+@keyframes pisca { 50% { opacity: .35; } }
+
+/* Tentativas anteriores, sobre o solo */
+.registro { position: absolute; left: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; pointer-events: none; list-style: none; }
+.registro li { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.93); border: 1.5px solid #94A3B8; border-radius: 10px; padding: 1px 8px 1px 5px; font-size: 14px; font-weight: 700; color: #334155; white-space: nowrap; }
+.registro svg, .painel svg, .passo svg { width: 20px; height: 20px; flex: none; }
+
+/* Ciclão fala: altura reservada para a cena nunca pular */
+.fala { grid-area: fala; height: 112px; display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--border); border-radius: 16px; padding: 5px 10px 5px 4px; overflow-y: auto; }
+.fala > svg { width: 74px; flex: none; }
+.fala p { font-size: 15.5px; font-weight: 600; line-height: 1.2; }
+.fala strong { display: block; font-weight: 800; font-size: 17px; color: var(--cien-dark); }
+.fala.acerto { background: #DCFCE7; border-color: #16A34A; }
+.fala.acerto strong { color: #14532D; }
+.fala.ajustar { background: #FFFBEB; border-color: #F59E0B; }
+.fala.ajustar strong { color: #92400E; }
+.fala.reage > svg { animation: reage .45s ease-out; }
+@keyframes reage { 40% { transform: translateY(-7px) rotate(-5deg); } 75% { transform: translateY(2px) rotate(3deg); } }
+
+/* Botões com jeito de peça de brinquedo */
+.comandos { grid-area: comandos; display: flex; flex-direction: column; gap: 8px; min-height: 141px; }
+.ajuste { height: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.passo { display: flex; align-items: center; background: #fff; border: 2px solid #7DD3FC; border-radius: 18px; padding: 4px; gap: 2px; }
+.passo.trava { background: #F1F5F9; border: 2px dashed #94A3B8; }
+.passo > div { flex: 1; min-width: 0; text-align: center; font-size: 15px; font-weight: 800; line-height: 1.1; }
+.passo > div svg { vertical-align: -4px; margin-right: 3px; }
+.tecla { width: 48px; height: 48px; flex: none; border-radius: 14px; background: #E0F2FE; border: 2px solid #38BDF8; box-shadow: 0 3px 0 #38BDF8; font-size: 28px; font-weight: 800; line-height: 1; color: #075985; user-select: none; -webkit-user-select: none; }
+.tecla:active:not(:disabled):not([aria-disabled="true"]), .botao:active:not(:disabled), .previsao button:active:not(:disabled), .opcoes button:active { transform: translateY(3px); box-shadow: none; }
+.tecla:disabled, .tecla[aria-disabled="true"] { color: #6B7280; background: #F3F4F6; border-color: #D1D5DB; box-shadow: 0 3px 0 #D1D5DB; cursor: default; }
+.previsao { height: 64px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.previsao button { height: 60px; border-radius: 16px; background: #fff; border: 2px solid #38BDF8; box-shadow: 0 4px 0 #38BDF8; font-size: 16px; font-weight: 800; line-height: 1.05; }
+.previsao span { display: block; font-size: 22px; line-height: .95; color: #0369A1; }
+.previsao button[aria-pressed="true"] { background: #075985; border-color: #0C4A6E; color: #fff; box-shadow: 0 4px 0 #0C4A6E; }
+.previsao button[aria-pressed="true"] span { color: #FDE047; }
+.previsao button:disabled { cursor: default; }
+.previsao button:disabled:not([aria-pressed="true"]) { color: #6B7280; background: #F3F4F6; border-color: #D1D5DB; box-shadow: 0 4px 0 #D1D5DB; }
+.previsao button:disabled:not([aria-pressed="true"]) span { color: inherit; }
+.painel { height: 64px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #fff; border: 2px solid var(--border); border-radius: 16px; font-size: 16px; font-weight: 800; line-height: 1.12; padding: 4px 10px; text-align: center; }
+.linha-acao { display: flex; gap: 8px; }
+.botao { flex: 1; min-width: 0; height: 60px; border-radius: 18px; background: #0369A1; color: #fff; font-size: 20px; font-weight: 900; line-height: 1.05; box-shadow: 0 5px 0 #0C4A6E; margin-bottom: 5px; padding: 0 8px; }
+.botao:hover:not(:disabled) { background: #075985; }
+.botao:disabled { background: #D1D5DB; color: #4B5563; box-shadow: 0 5px 0 #9CA3AF; cursor: default; }
+.pista { width: 92px; flex: none; height: 60px; border-radius: 16px; background: #FFFBEB; border: 2px solid #FBBF24; box-shadow: 0 4px 0 #FBBF24; font-size: 16px; font-weight: 800; line-height: 1.05; padding: 2px 5px; }
+.pista.aviso { width: 152px; font-size: 14px; }
+.pista:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+.pista:disabled { color: #6B7280; background: #F3F4F6; border-color: #D1D5DB; box-shadow: 0 4px 0 #D1D5DB; cursor: default; }
+.pista.pulsa:not(:disabled) { animation: pulsa 1.4s ease-in-out infinite; }
+@keyframes pulsa { 50% { box-shadow: 0 4px 0 #FBBF24, 0 0 0 5px rgba(251,191,36,.45); } }
+.opcoes { flex: 1; display: grid; gap: 4px; grid-auto-rows: minmax(44px, 1fr); }
+.opcoes button { background: #fff; border: 2px solid #38BDF8; box-shadow: inset 0 -3px 0 #BAE6FD; border-radius: 14px; font-size: 15.5px; font-weight: 700; line-height: 1.05; padding: 2px 10px; }
+.opcoes button:hover { background: #E0F2FE; }
+
+/* Tela final */
+.fim { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 10px; }
+.fim-resumo { background: #fff; border: 2px solid var(--border); border-radius: 20px; padding: 12px; text-align: center; }
+.fim-resumo > svg { width: 116px; }
+.fim h2 { font-size: 22px; line-height: 1.15; outline: none; }
+.fim-pontos { font-family: "Space Mono", monospace; font-weight: 700; font-size: 32px; color: #0369A1; }
+.fim-pontos small { font-size: 16px; }
+.fim-resumo p { font-size: 15px; font-weight: 600; margin: 6px 0; }
+.fim-dica { background: #FEF3C7; border-radius: 14px; padding: 8px 12px; }
+.fim-resumo .botao { width: 100%; margin-top: 6px; }
+.fim ol { list-style: none; display: grid; gap: 6px; margin-top: 10px; }
+.fim li { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--border); border-radius: 14px; padding: 5px 10px; font-size: 14px; font-weight: 600; line-height: 1.2; }
+.fim li svg { width: 40px; height: 40px; flex: none; }
+.fim li div { flex: 1; min-width: 0; }
+.fim li b { display: block; font-size: 15px; font-weight: 800; }
+.fim li > span { font-family: "Space Mono", monospace; font-weight: 700; font-size: 16px; color: #0369A1; white-space: nowrap; }
+
+@media (max-width: 374px) { .topo-linha { gap: 5px; } }
+@media (max-width: 359px) {
+  .topo h1 { font-size: 14px; white-space: normal; line-height: 1.05; }
+  .topo-linha { gap: 6px; }
+  .pontos { padding: 4px 6px; }
+  .fala { height: 132px; }
+  .fala > svg { width: 56px; }
+  .fala p { font-size: 15px; }
+  .ajuste { gap: 6px; }
+  .passo { padding: 3px; }
+  .passo > div { font-size: 14px; }
+  .tecla { width: 44px; }
+  .pista.aviso { width: 140px; }
+  .botao { font-size: 18px; }
+}
+/* Celular com a barra do navegador aberta */
+@media (max-width: 819px) and (max-height: 740px) {
+  .jogo { gap: 6px; padding: 6px 8px; }
+  .fala { height: 100px; padding-block: 2px; }
+  .fala p { font-size: 14.5px; line-height: 1.17; }
+  .fala strong { font-size: 16px; }
+  .pedido h2 { font-size: 17px; line-height: 1.22; }
+}
+@media (max-width: 359px) and (max-height: 740px) { .fala { height: 124px; } }
+
+@media (max-width: 819px) { .com-concluir .jogo { grid-template-rows: auto minmax(238px, 1fr) auto auto; } }
+
+/* Notebook e celular deitado: cena à esquerda, comandos à direita */
+@media (min-width: 820px) {
+  .topo { padding: 8px 18px 10px; }
+  .topo h1 { font-size: 19px; letter-spacing: 0; }
+  .topo-sub { font-size: 15px; }
+  .pontos { font-size: 17px; padding: 6px 16px; }
+  .jogo { gap: 14px; padding: 14px 18px; grid-template-columns: minmax(0, 1fr) 390px; grid-template-rows: auto minmax(130px, 1fr) auto;
+    grid-template-areas: "cena pedido" "cena fala" "cena comandos"; }
+  .cena { min-height: 330px; }
+  .pedido { padding: 10px 18px 14px; }
+  .pedido-linha { font-size: 16px; margin-bottom: 4px; }
+  .pedido h2 { font-size: 23px; }
+  .fala { height: auto; flex-direction: column; justify-content: center; text-align: center; padding: 10px 18px; }
+  .fala > svg { width: 170px; flex: 0 1 auto; min-height: 60px; }
+  .fala p { font-size: 18px; }
+  .fala strong { font-size: 22px; }
+  .comandos { min-height: 151px; }
+  .ajuste, .previsao, .painel { height: 70px; }
+  .previsao button { height: 66px; font-size: 17px; }
+  .passo > div { font-size: 17px; }
+  .painel { font-size: 18px; }
+  .tecla { width: 52px; height: 54px; }
+  .botao { height: 64px; font-size: 22px; }
+  .pista { height: 64px; width: 104px; font-size: 17px; }
+  .pista.aviso { width: 166px; font-size: 15px; }
+  .opcoes button { font-size: 17px; }
+  .registro li { font-size: 15px; }
+  .fim { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; align-items: start; padding: 14px; }
+  .fim ol { margin-top: 0; }
+  .fim-resumo p { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topo">
+    <div class="topo-linha">
+      <button class="icone-btn" onclick="voltarAoPortal()" aria-label="Voltar ao portal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5m6-7-7 7 7 7"/></svg>
+      </button>
+      <div class="topo-titulo">
+        <h1>Simulador da Chuva</h1>
+        <div class="topo-sub" id="andamento"></div>
+      </div>
+      <span class="pontos" id="pontos"></span>
+      <button class="icone-btn" id="som" aria-pressed="true" aria-label="Som">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="ondas" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="mudo" d="m17 9 5 6m0-6-5 6"/></svg>
+      </button>
+    </div>
+    <div class="trilha" id="trilha" aria-hidden="true"></div>
+  </header>
+
+  <main class="jogo" id="jogo">
+    <section class="pedido">
+      <div class="pedido-linha"><span id="lugar"></span><span id="tentativa"></span></div>
+      <h2 id="pedido" aria-live="polite"></h2>
+    </section>
+    <div class="cena" id="cena">
+      <svg id="svg" role="group" aria-label="Paisagem com Sol, montanha, campo e solo em corte" aria-describedby="descricao">
+        <defs>
+          <linearGradient id="g-ceu" x1="0" y1="0" x2="0" y2="1"><stop id="ceu-1" offset="0"/><stop id="ceu-2" offset="1"/></linearGradient>
+          <radialGradient id="g-halo"><stop offset="0" stop-color="#FFF7C2" stop-opacity=".95"/><stop offset=".45" stop-color="#FDE68A" stop-opacity=".5"/><stop offset="1" stop-color="#FDE68A" stop-opacity="0"/></radialGradient>
+          <radialGradient id="g-sol" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#FFFBD6"/><stop offset=".5" id="sol-1"/><stop offset="1" id="sol-2"/></radialGradient>
+          <linearGradient id="g-montanha" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#A8B8CF"/><stop offset=".48" stop-color="#8496B5"/><stop offset=".52" stop-color="#6B7DA0"/><stop offset="1" stop-color="#5D7093"/></linearGradient>
+          <linearGradient id="g-solo" x1="0" y1="262" x2="0" y2="336" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7A4A26"/><stop offset=".35" stop-color="#9A6236"/><stop offset="1" stop-color="#B98350"/></linearGradient>
+          <linearGradient id="g-aquifero" x1="0" y1="332" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4FB9EA"/><stop offset="1" stop-color="#0369A1"/></linearGradient>
+          <linearGradient id="g-agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0369A1"/></linearGradient>
+          <linearGradient id="g-campo" x1="0" y1="190" x2="0" y2="264" gradientUnits="userSpaceOnUse"><stop id="campo-1" offset="0"/><stop id="campo-2" offset="1"/></linearGradient>
+          <linearGradient id="g-nuvem" x1="0" y1="0" x2="0" y2="1"><stop id="nuvem-1" offset="0"/><stop id="nuvem-2" offset="1"/></linearGradient>
+          <radialGradient id="g-copa" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#86E07A"/><stop offset=".55" stop-color="#3FA34D"/><stop offset="1" stop-color="#1F7A3A"/></radialGradient>
+          <filter id="f-difuso" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+          <g id="fio" fill="none" stroke-linecap="round"><path d="M0 6q-4.5-3 0-6t0-6" stroke="#0369A1" stroke-width="5.4" opacity=".55"/><path d="M0 6q-4.5-3 0-6t0-6" stroke="#fff" stroke-width="3.2"/></g>
+          <path id="gota" d="M0-6Q5 1 4 4A4.2 4.2 0 0 1-4 4Q-5 1 0-6Z" fill="#38BDF8" stroke="#075985" stroke-width="1"/>
+          <path id="pingo" d="M1.6-8L-1.6 8" stroke="#0369A1" stroke-width="2.6" stroke-linecap="round"/>
+        </defs>
+        <g id="c-ceu" aria-hidden="true"></g>
+        <g id="c-trilho" aria-hidden="true"></g>
+        <g id="sol" class="toque sol" role="slider" aria-label="Sol" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"></g>
+        <g id="c-fundo" aria-hidden="true"></g>
+        <g id="c-brilho" aria-hidden="true"></g>
+        <g id="c-lago" aria-hidden="true"></g>
+        <g id="c-arvores" aria-hidden="true"></g>
+        <g id="c-agua" aria-hidden="true"></g>
+        <g id="c-sombra" aria-hidden="true"></g>
+        <g id="c-chuva" aria-hidden="true"></g>
+        <g id="c-vapor" aria-hidden="true"></g>
+        <g id="c-nuvem" aria-hidden="true"></g>
+        <g id="c-antes" aria-hidden="true"></g>
+        <g id="c-camera" aria-hidden="true"></g>
+        <g id="c-etiquetas" aria-hidden="true"></g>
+        <g id="c-toque" class="toque" aria-hidden="true"></g>
+      </svg>
+      <p id="descricao" class="so-leitor"></p>
+      <ul id="registro" class="registro" aria-label="O que já foi testado"></ul>
+    </div>
+    <section class="fala" id="fala">
+      <svg id="ciclao" viewBox="-50 -62 100 118" aria-hidden="true"></svg>
+      <p id="fala-texto" aria-live="polite"></p>
+    </section>
+    <div class="comandos">
+      <div class="ajuste" id="ajuste">
+        <div class="passo" id="passo-sol" role="group" aria-label="Força do Sol">
+          <button class="tecla" id="sol-menos" aria-label="Sol mais fraco">−</button>
+          <div id="sol-valor"></div>
+          <button class="tecla" id="sol-mais" aria-label="Sol mais forte">+</button>
+        </div>
+        <div class="passo" id="passo-arvores" role="group" aria-label="Vegetação">
+          <button class="tecla" id="arv-menos" aria-label="Retirar uma árvore">−</button>
+          <div id="arv-valor"></div>
+          <button class="tecla" id="arv-mais" aria-label="Plantar uma árvore">+</button>
+        </div>
+      </div>
+      <div class="previsao" id="previsao" role="group" aria-label="Sua previsão" hidden>
+        <button data-previsao="mais" aria-pressed="false"><span aria-hidden="true">▲</span>Mais</button>
+        <button data-previsao="igual" aria-pressed="false"><span aria-hidden="true">＝</span>Igual</button>
+        <button data-previsao="menos" aria-pressed="false"><span aria-hidden="true">▼</span>Menos</button>
+      </div>
+      <div class="painel" id="painel" hidden></div>
+      <div class="opcoes" id="opcoes" role="group" aria-label="Respostas" hidden></div>
+      <div class="linha-acao" id="linha-acao">
+        <button class="pista" id="pista"></button>
+        <button class="botao" id="acao"></button>
+      </div>
+    </div>
+  </main>
+
+  <main class="fim" id="fim" hidden></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── Constantes ─────────────────────────────────────────────── */
+  var TOTAL = 8, MAX_PONTOS = 80, MAX_TENTATIVAS = 3;
+  var PONTOS = { 2: [10, 7, 4], 3: [8, 5, 2] };
+  var PONTOS_PERGUNTA = 2, PONTOS_RECUPERACAO = 4;
+  var LIMITE_CAMERA = { 2: 7, 3: 4 };   // no nível 3 sobram os 2 pontos da pergunta: até 6 no total
+  var CHAVE_SOM = 'sabendo_som_simulador';
+  var LIMPO = 0, NUBLADO = 1, CHUVA = 2, FORTE = 3;
+  var SOL = ['', 'fraco', 'médio', 'forte'];
+  var RESULTADO = ['céu limpo', 'nuvem, sem chuva', 'chuva', 'chuva forte'];
+  var DURACAO = 5400;
+
+  // Medidas da cena. "CAIXA" é o que precisa aparecer em qualquer tela; o resto da paisagem sobra para os lados.
+  var CAIXA = { x: 0, y: -25, w: 420, h: 377 };
+  var CHAO = 262, AQUIFERO = 332;
+  var CANTEIROS = [203, 265, 327, 389];
+  var LAGO_X = 90, LAGOS = [0, 40, 70];
+  var NUVEM_X = 215;
+  var NUVEM = 'M-62 32C-94 32-96-8-62-10C-62-42-20-52-6-32C8-54 54-46 52-15C88-19 94 32 62 32Z';
+
+  /* ── Utilidades ─────────────────────────────────────────────── */
+  function el(id) { return document.getElementById(id); }
+  function limitar(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  function sortear(lista) { return lista[Math.floor(Math.random() * lista.length)]; }
+  function embaralhar(lista) {
+    var r = lista.slice();
+    for (var i = r.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = r[i]; r[i] = r[j]; r[j] = t; }
+    return r;
+  }
+  function fase(t, de, ate) { return limitar((t - de) / (ate - de), 0, 1); }
+  function suave(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2; }
+  function mola(t) { return 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2); }
+  function mistura(a, b, t) {
+    function canal(i) { var x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16); return Math.round(x + (y - x) * t); }
+    return 'rgb(' + canal(1) + ',' + canal(3) + ',' + canal(5) + ')';
+  }
+  // Valor entre três paradas (Sol fraco, médio e forte), para o Sol deslizar sem saltos.
+  function entre(tres, s) { return s <= 2 ? tres[0] + (tres[1] - tres[0]) * (s - 1) : tres[1] + (tres[2] - tres[1]) * (s - 2); }
+  function corEntre(tres, s) { return s <= 2 ? mistura(tres[0], tres[1], s - 1) : mistura(tres[1], tres[2], s - 2); }
+  function arvoresTexto(n) { return n === 0 ? 'nenhuma árvore' : n === 1 ? '1 árvore' : n + ' árvores'; }
+
+  var menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Anima de 0 a 1. Com menos movimento (mesmo se a preferência mudar no meio), pula para o fim.
+  function animar(duracao, quadro, fim) {
+    var inicio = null, parado = false;
+    function passo(agora) {
+      if (parado) return;
+      if (inicio === null) inicio = agora;
+      var t = menosMovimento.matches ? 1 : Math.min(1, (agora - inicio) / duracao);
+      quadro(t);
+      if (t < 1) requestAnimationFrame(passo); else if (fim) fim();
+    }
+    if (menosMovimento.matches) { quadro(1); if (fim) fim(); } else requestAnimationFrame(passo);
+    return function () { parado = true; };
+  }
+
+  /* ── Sons (WebAudio, só depois de um gesto) ─────────────────── */
+  var som = (function () {
+    var audio = null, ligado = true, correndo = [];
+    try { ligado = localStorage.getItem(CHAVE_SOM) !== 'nao'; } catch (e) {}
+    function contexto() {
+      if (!ligado) return null;
+      var Classe = window.AudioContext || window.webkitAudioContext;
+      if (!audio && Classe) { try { audio = new Classe(); } catch (e) {} }
+      if (audio && audio.state === 'suspended') audio.resume();
+      return audio;
+    }
+    function envelope(c, volume, inicio, duracao, ataque) {
+      var g = c.createGain();
+      g.gain.setValueAtTime(.0001, inicio);
+      g.gain.exponentialRampToValueAtTime(volume, inicio + (ataque || .015));
+      g.gain.exponentialRampToValueAtTime(.0001, inicio + duracao);
+      g.connect(c.destination);
+      return g;
+    }
+    function nota(freq, atraso, duracao, volume, tipo, freqFinal) {
+      var c = contexto(); if (!c) return;
+      var t = c.currentTime + atraso, o = c.createOscillator();
+      o.type = tipo || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (freqFinal) o.frequency.exponentialRampToValueAtTime(freqFinal, t + duracao);
+      o.connect(envelope(c, volume, t, duracao));
+      o.start(t); o.stop(t + duracao + .02);
+    }
+    function chiado(duracao, corte, volume, tipo) {
+      var c = contexto(); if (!c) return;
+      var amostras = c.createBuffer(1, Math.ceil(c.sampleRate * duracao), c.sampleRate), dados = amostras.getChannelData(0);
+      for (var i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
+      var fonte = c.createBufferSource(), filtro = c.createBiquadFilter();
+      fonte.buffer = amostras; filtro.type = tipo || 'lowpass'; filtro.frequency.value = corte;
+      fonte.connect(filtro); filtro.connect(envelope(c, volume, c.currentTime, duracao, duracao * .3)); fonte.start();
+      correndo.push(fonte);
+    }
+    function calar() { correndo.forEach(function (f) { try { f.stop(); } catch (e) {} }); correndo = []; }
+    return {
+      ligado: function () { return ligado; },
+      alternar: function () {
+        ligado = !ligado;
+        try { localStorage.setItem(CHAVE_SOM, ligado ? 'sim' : 'nao'); } catch (e) {}
+        if (ligado) nota(660, 0, .12, .06); else calar();
+      },
+      mexer: function () { nota(420, 0, .07, .035, 'triangle', 520); },
+      vapor: function () { chiado(1.6, 900, .035, 'bandpass'); nota(300, 0, 1.2, .018, 'sine', 640); },
+      chuva: function (forte) { chiado(2.2, forte ? 1500 : 2600, forte ? .12 : .05, forte ? 'lowpass' : 'highpass'); },
+      calar: calar,
+      acerto: function () { [523, 659, 784, 1047].forEach(function (f, i) { nota(f, i * .1, .28, .08, 'triangle'); }); },
+      erro: function () { nota(330, 0, .2, .05); nota(277, .15, .3, .05); },
+      pista: function () { nota(700, 0, .12, .05); nota(930, .09, .16, .05); }
+    };
+  })();
+
+  /* ── Modelo: quanto vapor sobe e o que ele causa ────────────── */
+  function modelo(S, V, A) {
+    var E = S * 2 * A, T = S * V, W = E + T;
+    return { E: E, T: T, W: W, nivel: W < 4 ? LIMPO : W < 8 ? NUBLADO : W < 14 ? CHUVA : FORTE };
+  }
+  function nivelDe(S, V, A) { return modelo(S, V, A).nivel; }
+  function solucoes(alvo, A, solFixo, arvoresFixas) {
+    var r = [];
+    for (var S = 1; S <= 3; S++) for (var V = 0; V <= 4; V++)
+      if ((!solFixo || S === solFixo) && (arvoresFixas === null || V === arvoresFixas) && nivelDe(S, V, A) === alvo) r.push({ S: S, V: V });
+    return r;
+  }
+
+  /* ── Desafios: tudo o que pode ser sorteado ─────────────────── */
+  var PEDIDOS = [
+    'Dia de festa no campo! Deixe <b>o céu limpo</b>, sem nuvem.',
+    'Hoje tem caminhada. Deixe <b>só nuvens, sem chuva.</b>',
+    'O campo está seco. Faça cair <b>chuva</b>, mas não forte.',
+    'O rio está baixo. Faça cair <b>chuva forte</b> para enchê-lo.'
+  ];
+  var PEDIDOS_CURTOS = ['', 'Deixe <b>só nuvens, sem chuva.</b>', 'Faça cair <b>chuva</b>, mas não forte.', 'Faça cair <b>chuva forte.</b>'];
+  var NOMES = ['Céu limpo', 'Só nuvens, sem chuva', 'Chuva para o campo', 'Chuva forte'];
+
+  // Só entram inícios que não cumprem o alvo e, quando dá, que ficam a mais de um passo de uma solução.
+  function inicios(alvo, A, solFixo, arvoresFixas) {
+    var certas = solucoes(alvo, A, solFixo, arvoresFixas), todos = [], longe = [];
+    for (var S = 1; S <= 3; S++) for (var V = 0; V <= 4; V++) {
+      if ((solFixo && S !== solFixo) || (arvoresFixas !== null && V !== arvoresFixas) || nivelDe(S, V, A) === alvo) continue;
+      var passos = Math.min.apply(null, certas.map(function (c) { return Math.abs(c.S - S) + Math.abs(c.V - V); }));
+      todos.push({ S: S, V: V });
+      if (passos >= 2) longe.push({ S: S, V: V });
+    }
+    return longe.length ? longe : todos;
+  }
+
+  var DESAFIOS = (function () {
+    var lista = { sol: [], arvores: [], igual: [], alvo: [], semLago: [], travado: [] }, A, S, V, x;
+    // Nível 1: um dos dias tem chuva, o resultado muda e a diferença de vapor é grande o bastante para ser vista.
+    function compara(tipo, A, S1, V1, S2, V2) {
+      var a = modelo(S1, V1, A), b = modelo(S2, V2, A);
+      if (a.nivel === b.nivel || Math.max(a.nivel, b.nivel) < CHUVA || Math.abs(a.W - b.W) < 4) return;
+      lista[tipo].push({ nivel: 1, tipo: tipo, A: A, S: S1, V: V1, S2: S2, V2: V2, resposta: b.W > a.W ? 'mais' : 'menos', chave: tipo + A + S1 + V1 + S2 + V2 });
+    }
+    for (A = 1; A <= 2; A++) for (S = 1; S <= 3; S++) for (V = 0; V <= 4; V++) {
+      for (x = 1; x <= 3; x++) if (x !== S) compara('sol', A, S, V, x, V);
+      for (x = 0; x <= 4; x++) if (Math.abs(x - V) >= 2) compara('arvores', A, S, V, S, x);
+      if (V >= 1 && V <= 3 && nivelDe(S, V, A) >= CHUVA)
+        lista.igual.push({ nivel: 1, tipo: 'igual', A: A, S: S, V: V, S2: S, V2: V, resposta: 'igual', chave: 'igual' + A + S + V });
+    }
+    // Nível 2: dois controles livres.
+    for (A = 1; A <= 2; A++) for (x = LIMPO; x <= FORTE; x++) if (solucoes(x, A, 0, null).length >= 2)
+      inicios(x, A, 0, null).forEach(function (i) { lista.alvo.push({ nivel: 2, tipo: 'alvo', alvo: x, A: A, S: i.S, V: i.V, chave: 'alvo' + x + A }); });
+    // Nível 3: sem lago, ou com um controle travado. A pergunta final nunca pode dar empate entre lago e plantas.
+    inicios(CHUVA, 0, 0, null).forEach(function (i) { lista.semLago.push({ nivel: 3, tipo: 'semLago', alvo: CHUVA, A: 0, S: i.S, V: i.V, chave: 'semLago' + i.S + i.V }); });
+    function travado(trava, alvo, A, solFixo, arvoresFixas) {
+      var certas = solucoes(alvo, A, solFixo, arvoresFixas);
+      if (!certas.length || certas.some(function (c) { return c.V === 2 * A; })) return;
+      inicios(alvo, A, solFixo, arvoresFixas).forEach(function (i) {
+        lista.travado.push({ nivel: 3, tipo: 'travado', trava: trava, alvo: alvo, A: A, S: i.S, V: i.V, chave: trava + alvo + A + (solFixo || arvoresFixas) });
+      });
+    }
+    for (A = 1; A <= 2; A++) for (x = NUBLADO; x <= FORTE; x++) {
+      for (S = 1; S <= 3; S++) travado('sol', x, A, S, null);
+      for (V = 0; V <= 4; V++) travado('arvores', x, A, 0, V);
+    }
+    return lista;
+  })();
+
+  var partidaAnterior = [];   // chaves dos desafios da última partida
+
+  function montarPartida() {
+    var usadas = [];
+    function escolher(opcoes) {
+      var novas = opcoes.filter(function (o) { return partidaAnterior.indexOf(o.chave) < 0; });
+      if (!novas.length) novas = opcoes;
+      // Primeiro o tipo de situação, depois o início: cada situação tem a mesma chance.
+      var chave = sortear(novas.map(function (o) { return o.chave; }).filter(function (c, i, t) { return t.indexOf(c) === i; }));
+      var escolhido = Object.assign({}, sortear(novas.filter(function (o) { return o.chave === chave; })));
+      usadas.push(chave);
+      return escolhido;
+    }
+    var n1 = embaralhar([
+      escolher(DESAFIOS.sol.filter(filtroSentido())),
+      escolher(DESAFIOS.arvores.filter(filtroSentido())),
+      escolher(DESAFIOS.igual)
+    ]);
+    function filtroSentido() { var r = sortear(['mais', 'menos']); return function (o) { return o.resposta === r; }; }
+
+    var inedito = function (alvo) { return DESAFIOS.alvo.some(function (o) { return o.alvo === alvo && partidaAnterior.indexOf(o.chave) < 0; }); };
+    var alvos = embaralhar([LIMPO, NUBLADO, CHUVA, FORTE]);
+    alvos = alvos.filter(inedito).concat(alvos.filter(function (a) { return !inedito(a); })).slice(0, 3);
+    var n2 = embaralhar(alvos).map(function (alvo) { return escolher(DESAFIOS.alvo.filter(function (o) { return o.alvo === alvo; })); });
+
+    var trava = sortear(['sol', 'arvores']);
+    var n3 = embaralhar([escolher(DESAFIOS.semLago), escolher(DESAFIOS.travado.filter(function (o) { return o.trava === trava; }))]);
+    partidaAnterior = usadas;
+    return n1.concat(n2, n3);
+  }
+
+  /* ── Textos ─────────────────────────────────────────────────── */
+  function textoPedido(d) {
+    if (d.nivel === 2) return PEDIDOS[d.alvo];
+    if (d.tipo === 'semLago') return 'Não há lago por perto. Faça <b>chover no campo.</b>';
+    return (d.trava === 'sol' ? 'O Sol está travado. ' : 'As árvores não podem mudar. ') + PEDIDOS_CURTOS[d.alvo];
+  }
+  function textoMudanca(d) {
+    var n = Math.abs(d.V2 - d.V);
+    if (d.tipo === 'sol') return 'o Sol ficou <b>mais ' + (d.S2 > d.S ? 'forte' : 'fraco') + '</b>';
+    if (d.tipo === 'arvores') return '<b>' + n + ' árvores</b> foram <b>' + (d.V2 > d.V ? 'plantadas' : 'retiradas') + '</b>';
+    return d.V === 1 ? 'a árvore <b>mudou de lugar</b>' : 'as árvores <b>mudaram de lugar</b>';
+  }
+  function nomeDesafio(d) {
+    if (d.nivel === 2) return NOMES[d.alvo];
+    if (d.tipo === 'semLago') return 'Chuva sem lago por perto';
+    if (d.tipo === 'travado') return NOMES[d.alvo] + ' · ' + (d.trava === 'sol' ? 'Sol travado' : 'árvores travadas');
+    return 'Previsão: ' + (d.tipo === 'sol' ? 'o Sol mudou' : d.tipo === 'arvores' ? 'a vegetação mudou' : 'árvores em outro lugar');
+  }
+
+  function textoComparacao(d) {
+    return { mais: 'Choveu mais que no dia 1.', menos: 'Choveu menos que no dia 1.', igual: 'Choveu igual ao dia 1.' }[d.resposta];
+  }
+  function explicarPrevisao(d) {
+    if (d.tipo === 'sol') return d.S2 > d.S
+      ? 'O Sol mais forte aqueceu mais a água: subiu mais vapor e a nuvem ficou mais pesada.'
+      : 'O Sol mais fraco aqueceu menos a água: subiu menos vapor para formar a nuvem.';
+    if (d.tipo === 'arvores') return d.V2 > d.V
+      ? 'Mais árvores, mais TRANSPIRAÇÃO DAS PLANTAS: subiu mais vapor para a nuvem.'
+      : 'Menos árvores, menos TRANSPIRAÇÃO DAS PLANTAS: subiu menos vapor para a nuvem.';
+    return (d.V === 1 ? 'A árvore mudou de lugar, mas soltou' : 'As árvores mudaram de lugar, mas soltaram') + ' a mesma quantidade de vapor.';
+  }
+  // Pergunta de recuperação: a primeira opção é a certa; a ordem na tela é sorteada.
+  function opcoesRecuperacao(d) {
+    if (d.tipo === 'sol') return d.S2 > d.S
+      ? ['Mais água virou vapor', 'O Sol secou a nuvem', 'A chuva veio sem precisar de vapor']
+      : ['Menos água virou vapor', 'O Sol fraco derreteu a nuvem', 'A chuva parou sem motivo'];
+    if (d.tipo === 'arvores') return d.V2 > d.V
+      ? ['Saiu mais vapor das folhas', 'O lago ficou mais quente', 'A nuvem cresceu sozinha']
+      : ['Saiu menos vapor das folhas', 'O lago ficou mais frio', 'A nuvem encolheu sozinha'];
+    return ['O vapor não mudou: saiu a mesma quantidade', 'O lago soltou mais vapor', 'As folhas soltaram menos vapor'];
+  }
+
+  function textoAcerto(d) {
+    if (d.nivel === 3) return 'Observe a cena: de onde veio <b>a maior parte do vapor</b> desta nuvem?';
+    return [
+      'Subiu tão pouco vapor que não houve CONDENSAÇÃO para formar uma nuvem.',
+      'O vapor esfriou e virou gotinhas: é a CONDENSAÇÃO. A nuvem não ficou pesada e não choveu.',
+      'As gotinhas ficaram pesadas e caíram: é a PRECIPITAÇÃO. Parte da água entrou no solo.',
+      'A nuvem ficou bem pesada. A água correu até o rio e o lago: é o ESCOAMENTO SUPERFICIAL.'
+    ][d.alvo];
+  }
+
+  // Primeira regra que casar. "antes" é o ajuste da tentativa anterior (ou o início do desafio).
+  function avaliar(d, S, V, antes) {
+    var nivel = nivelDe(S, V, d.A), titulo = ['Céu limpo.', 'Formou nuvem, mas não choveu.', 'Caiu chuva.', 'Caiu chuva forte.'][nivel];
+    var maisSol = S > antes.S && V === antes.V, maisArvores = V > antes.V && S === antes.S;
+    if (nivel < d.alvo) {
+      if (d.A === 0 && V === 0) return { tipo: 'semFonte', titulo: titulo, texto: 'Sem lago e sem plantas, quase não subiu vapor. De onde mais a água pode sair?' };
+      if (maisSol && d.trava !== 'arvores' && V < 4) return { tipo: 'soSol', titulo: titulo, texto: 'O Sol ajudou, mas olhe as árvores: delas também sai vapor.' };
+      if (maisArvores && S === 1 && d.trava !== 'sol') return { tipo: 'soPlantas', titulo: titulo, texto: 'As plantas soltaram vapor, mas com Sol fraco sobe pouco.' };
+      return { tipo: 'faltou', titulo: titulo, texto: nivel === LIMPO ? 'Subiu pouco vapor: a nuvem não se formou.' : nivel === NUBLADO ? 'Subiu pouco vapor: a nuvem não ficou pesada.' : 'Faltou vapor para a nuvem ficar bem pesada.' };
+    }
+    if (maisSol) return { tipo: 'passouSol', titulo: titulo, texto: 'Com Sol mais forte, sobe mais vapor. Por isso ' + (nivel >= CHUVA ? 'choveu mais.' : 'a nuvem se formou.') };
+    return { tipo: 'passou', titulo: titulo, texto: 'Subiu vapor demais: ' + (nivel === NUBLADO ? 'formou uma nuvem.' : 'a nuvem ficou muito pesada.') };
+  }
+
+  function textoPista(d, numero) {
+    if (d.nivel === 1) return d.tipo === 'sol' ? 'O Sol aquece a água. O que acontece com ela depois?'
+      : d.tipo === 'arvores' ? 'O que sai das folhas das árvores e vai para o ar?'
+      : 'Compare os dois dias: o que mudou de verdade nas fontes de vapor?';
+    if (numero === 1) return 'De onde sai o vapor nesta cena? E o que o Sol faz com a água?';
+    if (numero === 2) return d.A || contarArvores() ? 'O brilho mostra de onde o vapor pode sair nesta cena.' : 'Nada brilhou: agora não há de onde sair vapor nesta cena.';
+    return 'A câmera mostra o vapor que sairia agora de cada lugar.';
+  }
+
+  /* ── Desenhos soltos ────────────────────────────────────────── */
+  // Ciclão: gota azul de boné escuro. humor: neutro, feliz ou pensativo.
+  function desenharCiclao(humor) {
+    var linha = 'stroke="#0C2A4D" stroke-linecap="round" stroke-linejoin="round"';
+    var bracos = { neutro: ['M-29 12Q-40 14-43 25', 'M29 12Q40 10 44-2'], feliz: ['M-29 10Q-40 2-43-14', 'M29 10Q40 2 43-14'], pensativo: ['M-29 14Q-40 20-38 32', 'M27 24Q30 34 13 29'] }[humor];
+    var pontas = { neutro: [[-43, 26], [44, -4]], feliz: [[-43, -16], [43, -16]], pensativo: [[-38, 33], [12, 28]] }[humor];
+    function braco(i) {
+      return '<path d="' + bracos[i] + '" fill="none" ' + linha + ' stroke-width="8.5"/><path d="' + bracos[i] + '" fill="none" stroke="#0284C7" stroke-width="5" stroke-linecap="round"/><circle cx="' + pontas[i][0] + '" cy="' + pontas[i][1] + '" r="5.5" fill="#38BDF8" ' + linha + ' stroke-width="2"/>';
+    }
+    var olhar = { neutro: [0, 0], feliz: [0, -1], pensativo: [-2, -3.5] }[humor];
+    function olho(x) {
+      return '<ellipse cx="' + x + '" cy="1" rx="8" ry="10" fill="#fff" ' + linha + ' stroke-width="1.8"/><circle cx="' + (x + olhar[0]) + '" cy="' + (2 + olhar[1]) + '" r="4.6" fill="#0B1220"/><circle cx="' + (x + olhar[0] + 1.6) + '" cy="' + (olhar[1]) + '" r="1.6" fill="#fff"/>';
+    }
+    var sobrancelhas = humor === 'pensativo' ? 'M-19-12L-8-16M8-13L19-13' : 'M-19-13Q-13-18-7-14M7-14Q13-18 19-13';
+    var boca = { neutro: '<path d="M-9 17Q0 25 9 17" fill="none" ' + linha + ' stroke-width="2.6"/>',
+      feliz: '<path d="M-13 15H13Q10 31 0 31T-13 15Z" fill="#7F1D1D" ' + linha + ' stroke-width="2"/><path d="M-6 27.5Q0 22 6 27.5Q0 32.5-6 27.5Z" fill="#FB7185"/>',
+      pensativo: '<path d="M-7 20Q0 16 6 19" fill="none" ' + linha + ' stroke-width="2.6"/>' }[humor];
+    return '<path d="M-10 40V50M10 40V50" ' + linha + ' stroke-width="8.5"/><path d="M-20 54Q-20 46-10 46H-6V54ZM20 54Q20 46 10 46H6V54Z" fill="#1E40AF" ' + linha + ' stroke-width="2"/>'
+      + braco(0) + (humor === 'pensativo' ? '' : braco(1))
+      + '<path d="M0-52C10-36 32-14 32 12A32 32 0 0 1-32 12C-32-14-10-36 0-52Z" fill="#22A7EE" ' + linha + ' stroke-width="2.6"/>'
+      + '<path d="M22 27Q31 14 26-3Q34 26 12 39Q-8 45-22 32Q4 41 22 27Z" fill="#0284C7" opacity=".55"/><path d="M-25 13Q-26 4-22-3" fill="none" stroke="#D6F1FF" stroke-width="4" stroke-linecap="round"/>'
+      + olho(-11) + olho(11) + '<path d="' + sobrancelhas + '" fill="none" ' + linha + ' stroke-width="2.8"/>' + boca
+      + '<path d="M-24-20Q-23-52 0-54T24-20Q0-29-24-20Z" fill="#17306B" ' + linha + ' stroke-width="2.6"/><path d="M-7-53.4Q0-55 7-53.4L8-24.6Q0-25.6-8-24.6Z" fill="#fff"/><path d="M0-46Q5-38 4-35.5A4.2 4.2 0 0 1-4-35.5Q-5-38 0-46Z" fill="#0284C7"/>'
+      + '<path d="M-27-18Q0-32 27-20Q39-17 42-12Q18-20-26-14Z" fill="#0F2350" ' + linha + ' stroke-width="2.4"/>'
+      + (humor === 'pensativo' ? braco(1) : '');
+  }
+
+  var ICONE_SOL = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-11V11M-11 0H11M-7.8-7.8L7.8 7.8M-7.8 7.8L7.8-7.8" stroke="#D97706" stroke-width="2.4" stroke-linecap="round"/><circle r="6.5" fill="#FBBF24" stroke="#B45309" stroke-width="1.5"/></svg>';
+  var ICONE_ARVORE = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 2V11" stroke="#7C4A1E" stroke-width="4"/><circle cy="-3" r="8" fill="#3FA34D" stroke="#14532D" stroke-width="1.5"/></svg>';
+  var ICONE_CADEADO = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-5-1V-5A5 5 0 0 1 5-5V-1" fill="none" stroke="#475569" stroke-width="3"/><rect x="-8" y="-2" width="16" height="12" rx="3" fill="#64748B"/></svg>';
+  function iconeResultado(nivel) {
+    var ceu = '<svg viewBox="-24 -24 48 48" aria-hidden="true"><rect x="-24" y="-24" width="48" height="48" rx="12" fill="' + ['#7DD3FC', '#BFE3F7', '#A9C3D8', '#7C8EA6'][nivel] + '"/>';
+    if (nivel === LIMPO) return ceu + '<g transform="scale(1.3)">' + ICONE_SOL + '</g><circle r="11" fill="#FACC15" stroke="#B45309" stroke-width="2"/></svg>';
+    var gotas = nivel === CHUVA ? 'M-9 9l-2 7M6 9l-2 7' : nivel === FORTE ? 'M-14 8l-3 12M-5 8l-3 12M4 8l-3 12M13 8l-3 12' : '';
+    return ceu + '<path transform="translate(0 -4) scale(.24)" d="' + NUVEM + '" fill="' + ['', '#fff', '#E2E8F0', '#CBD5E1'][nivel] + '" stroke="#334155" stroke-width="7"/><path d="' + gotas + '" stroke="#0C4A6E" stroke-width="3" stroke-linecap="round"/></svg>';
+  }
+
+  /* ── Estado ─────────────────────────────────────────────────── */
+  var partida, indice, soma, registros;
+  var d;                        // desafio atual
+  var sol, canteiros;           // ajuste atual: Sol de 1 a 3 e quatro canteiros (true = plantado)
+  var etapa;                    // dia1, mudanca, prever, ajustar, pergunta, esgotou, fim
+  var tentativas, pistas, mexeu, previsao, testado, ultimo, camera;
+  var ocupado = false, tela = 'jogo', rodouAntes = false, trocaLiberada = 0;
+
+  // O que está desenhado agora
+  var solVisto = 1, brotos = [0, 0, 0, 0], pararSol = null, pararArvores = null;
+  var visao = null, escala = 1, alto = 0;
+  var sim = null;               // teste em andamento ou já mostrado: { E, T, W, nivel, t, ... }
+  var marcaDia1 = 0;            // vapor do dia 1, para o contorno tracejado da nuvem
+
+  function contarArvores() { return canteiros.filter(Boolean).length; }
+  function ajusteTexto() { return 'Sol ' + SOL[sol] + ', ' + arvoresTexto(contarArvores()); }
+
+  /* ── Cena: lugares ──────────────────────────────────────────── */
+  function nuvemY() { return 60 - alto * .5; }
+  function nuvemTamanho(W) { return W < 4 ? 0 : .5 + .034 * Math.min(W, 24); }
+  function solLugar(s) {
+    return { x: entre([398, 390, 377], s), y: entre([126 - alto * .1, 82 - alto * .4, 34 - alto * .72], s), r: entre([15, 21, 28], s) };
+  }
+
+  function ajustarVisao() {
+    if (tela !== 'jogo') return;
+    var r = el('svg').getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    escala = Math.min(r.width / CAIXA.w, r.height / CAIXA.h);
+    var w = r.width / escala, h = r.height / escala, sobra = h - CAIXA.h, abaixo = Math.min(sobra * .25, 40);
+    alto = Math.min(sobra - abaixo, 120);
+    visao = { x: CAIXA.x - (w - CAIXA.w) / 2, y: CAIXA.y - (sobra - abaixo), w: w, h: h };
+    el('svg').setAttribute('viewBox', [visao.x, visao.y, w, h].join(' '));
+    desenharFundo(); desenharLago(); desenharArvores(); desenharSol(); desenharBrilho(); desenharMarca(); desenharToque();
+    if (sim) { montarEtiquetas(); desenharTeste(); }
+    if (camera) desenharCamera();
+  }
+
+  function desenharFundo() {
+    var e = visao.x - 5, f = visao.x + visao.w + 5, topo = visao.y - 5, fundo = visao.y + visao.h + 5, i, x;
+    el('c-ceu').innerHTML = '<rect x="' + e + '" y="' + topo + '" width="' + (f - e) + '" height="' + (270 - topo) + '" fill="url(#g-ceu)"/><g id="halo"></g>'
+      + '<path d="M150 ' + (visao.y + 30) + 'q5-6 9 0q4-6 9 0M172 ' + (visao.y + 42) + 'q4-5 7 0q3-5 7 0" fill="none" stroke="#1E3A5F" stroke-width="2" stroke-linecap="round" opacity=".55" id="passaros"/>';
+    // Morros ao longe, montanha com a nascente e campo
+    var s = '<path d="M' + e + ' 214V178Q' + (e + 60) + ' 150 ' + (e + 130) + ' 176L130 190Q200 160 262 186Q330 158 392 184Q' + (f - 30) + ' 160 ' + f + ' 180V214Z" fill="#8CC4B0"/>';
+    if (visao.x < -20) s += '<path d="M' + (visao.x - 60) + ' 222L' + (visao.x * .55 - 20) + ' 122Q' + (visao.x * .55 - 8) + ' 112 ' + (visao.x * .55 + 4) + ' 122L60 222Z" fill="#8FA2C0"/>';
+    s += '<path d="M-74 230L26 86Q36 74 48 84L78 116Q86 112 94 124L176 230Z" fill="url(#g-montanha)"/>'
+      + '<path d="M36 78Q42 78 48 84L78 116Q86 112 94 124L176 230H96Q84 176 62 150Q44 120 36 78Z" fill="#53668A" opacity=".5"/>'
+      + '<path d="M26 86Q36 74 48 84L62 99L52 106L44 98L34 110L26 100L12 106Z" fill="#E8EEF7"/>';
+    s += '<path d="M' + e + ' 212Q' + (e + 90) + ' 196 60 208Q190 188 300 202Q380 192 ' + f + ' 206V266H' + e + 'Z" fill="url(#g-campo)"/>';
+    s += '<g id="rio"></g>';
+    for (i = 0, x = Math.floor(e / 37) * 37; x < f; x += 37, i++) if (x < 0 || x > 172)
+      s += '<path d="M' + x + ' ' + (222 + (i * 13) % 24) + 'q-1-6-4-8m4 8q0-7 1-10m-1 10q2-6 5-7" fill="none" stroke="#3F7A35" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>';
+    s += '<g id="flores"></g>';
+    // Solo em corte e aquífero
+    s += '<rect x="' + e + '" y="' + CHAO + '" width="' + (f - e) + '" height="' + (fundo - CHAO) + '" fill="url(#g-solo)"/>'
+      + '<g id="umido"></g>';
+    for (i = 0, x = Math.floor(e / 29) * 29; x < f; x += 29, i++)
+      s += '<ellipse cx="' + x + '" cy="' + (274 + (i * 19) % 48) + '" rx="' + (3 + i % 3) + '" ry="' + (2 + i % 2) + '" fill="' + (i % 2 ? '#D9AE80' : '#6B3F1F') + '" opacity=".55"/>';
+    var onda = 'M' + e + ' ' + AQUIFERO, passo = 42;
+    for (x = e; x < f; x += passo) onda += 'q' + passo / 4 + '-6 ' + passo / 2 + ' 0t' + passo / 2 + ' 0';
+    s += '<g id="aquifero"><path d="' + onda + 'V' + (fundo + 10) + 'H' + e + 'Z" fill="url(#g-aquifero)" stroke="#BAE6FD" stroke-width="2"/>';
+    for (i = 0, x = Math.floor(e / 34) * 34; x < f; x += 34, i++) for (var y = 345 + (i % 2) * 5; y < fundo; y += 14)
+      s += '<ellipse cx="' + (x + (y * 7) % 13) + '" cy="' + y + '" rx="6" ry="3.6" fill="#D9AE80" opacity=".6"/>';
+    s += '</g><path d="M' + e + ' ' + CHAO + 'H' + f + '" id="grama" stroke-width="7"/>';
+    el('c-fundo').innerHTML = s;
+    pintarCampo(sim ? verdeAgora() : 0);
+    desenharRio(0);
+    // Sem lago, a água que as plantas usam está no solo
+    if (d.A === 0) {
+      var u = '<path d="M158 266H' + f + 'V306Q' + (f - 60) + ' 318 330 309T214 306Q168 304 158 266Z" fill="#4A2A14" opacity=".5"/>';
+      for (i = 0; i < 13; i++) u += '<use href="#gota" x="0" y="0" transform="translate(' + (172 + i * 19.5) + ' ' + (279 + (i * 11) % 22) + ') scale(.55)"/>';
+      el('umido').innerHTML = u;
+    }
+  }
+
+  function pintarCampo(verde) {
+    el('campo-1').setAttribute('stop-color', mistura('#DCCB73', '#8FD866', verde));
+    el('campo-2').setAttribute('stop-color', mistura('#BDAA4E', '#4FAE45', verde));
+    var g = el('grama'); if (g) g.setAttribute('stroke', mistura('#93863A', '#2F8F3A', verde));
+    var flores = '';
+    if (verde > .3) [[178, 240], [232, 226], [246, 246], [296, 224], [306, 246], [352, 232], [372, 246], [196, 214], [-20, 240], [-60, 228], [440, 236], [476, 246], [506, 226]].forEach(function (p, i) {
+      flores += '<g transform="translate(' + p[0] + ' ' + p[1] + ') scale(' + fase(verde, .3 + (i % 5) * .08, .75 + (i % 5) * .06) + ')"><path d="M0 0V9" stroke="#2F8F3A" stroke-width="2"/><circle r="4.2" fill="' + ['#fff', '#F9A8D4', '#FDE047'][i % 3] + '"/><circle r="1.8" fill="#F59E0B"/></g>';
+    });
+    if (el('flores')) el('flores').innerHTML = flores;
+  }
+
+  // O rio nasce na montanha (nascente) e desce até o lago. Sem lago, o leito fica seco até a chuva.
+  function desenharRio(cheio) {
+    var seco = d.A === 0, g = 1 + cheio * .5;
+    function fita(k, cor) {
+      return '<path d="M' + (48 - 2 * k) + ' 128C' + (60 - 2 * k) + ' 148 ' + (34 - 4 * k) + ' 164 ' + (46 - 6 * k) + ' 184C' + (54 - 8 * k) + ' 204 ' + (40 - 11 * k) + ' 222 ' + (50 - 14 * k) + ' 262H' + (50 + 14 * k) + 'C' + (40 + 11 * k) + ' 224 ' + (56 + 7 * k) + ' 206 ' + (46 + 6 * k) + ' 184C' + (36 + 4 * k) + ' 164 ' + (62 + 2 * k) + ' 148 ' + (48 + 2 * k) + ' 128Z" fill="' + cor + '"/>';
+    }
+    el('rio').innerHTML = (seco ? fita(1, '#A98B5D') + (cheio ? fita(.6 * cheio, '#38BDF8') : '') : fita(g * 1.18, '#0369A1') + fita(g, '#38BDF8') + '<path d="M48 134C58 150 38 166 47 184C54 204 41 224 50 246" fill="none" stroke="#E0F2FE" stroke-width="1.8" stroke-dasharray="9 8" stroke-linecap="round"/>')
+      + '<ellipse cx="48" cy="127" rx="7" ry="4.5" fill="#33415C"/>' + (seco ? '' : '<ellipse cx="48" cy="128.5" rx="4.5" ry="2.6" fill="#BAE6FD"/>');
+  }
+
+  function desenharLago(cheio) {
+    var r = LAGOS[d.A] * (1 + (cheio || 0) * .06), fundo = CHAO + [8, 21, 31][d.A], x = LAGO_X;
+    if (!d.A) { r = 34; }
+    var bacia = 'M' + (x - r) + ' 257Q' + (x - r * .72) + ' ' + fundo + ' ' + x + ' ' + fundo + 'T' + (x + r) + ' 257Z';
+    el('c-lago').innerHTML = d.A
+      ? '<path d="' + bacia + '" fill="url(#g-agua)" stroke="#5B3518" stroke-width="3"/><ellipse cx="' + x + '" cy="257" rx="' + r + '" ry="9.5" fill="#7DD3FC" stroke="#E0F2FE" stroke-width="2"/>'
+        + '<path d="M' + (x - r * .55) + ' 256h' + r * .4 + 'M' + (x + r * .1) + ' 260h' + r * .45 + 'M' + (x - r * .1) + ' 253h' + r * .3 + '" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>'
+        + '<path d="M' + (x - r - 3) + ' 262q-2-14-6-18m6 18q0-15 2-22m-2 22q4-10 7-12" fill="none" stroke="#2F7D3A" stroke-width="2.4" stroke-linecap="round"/>'
+      : (cheio ? '<ellipse cx="' + (x - 24) + '" cy="260" rx="' + 40 * cheio + '" ry="' + 6 * cheio + '" fill="#7DD3FC" stroke="#E0F2FE" stroke-width="1.5"/>' : '');
+  }
+
+  function desenharArvores() {
+    var livre = podeMexer() && d.trava !== 'arvores';
+    el('c-arvores').innerHTML = CANTEIROS.map(function (x, i) {
+      var k = Math.max(0, mola(limitar(brotos[i], 0, 1))), s = '<g transform="translate(' + x + ' ' + CHAO + ')">';
+      if (brotos[i] <= 0) k = 0;
+      if (k) s += '<g transform="scale(' + k + ')" fill="none" stroke="#E8C39A" stroke-linecap="round" stroke-width="3"><path d="M0 0Q-1 20-3 40M-1 10Q-12 18-19 32M1 8Q11 16 19 30M-2 24Q6 32 7 44"/><path d="M-12 20Q-17 20-23 20M12 18Q18 18 23 19M-3 34Q-10 38-12 45" stroke-width="2"/></g>';
+      s += '<path d="M-24 2Q-19-8 0-8T24 2Q0 7-24 2Z" fill="#7A4A26" stroke="#4A2A14" stroke-width="2"/><path d="M-14-3q4-2 8 0M4-4q5-1 9 1" stroke="#B98350" stroke-width="2" stroke-linecap="round" fill="none"/>';
+      if (k) s += '<g transform="scale(' + k + ')"><path d="M-4.5-3Q-3-18-4-28L-13-37L-9-39L0-31L8-40L12-38L4-26Q3-14 5-3Z" fill="#8A5A2F" stroke="#4A2A14" stroke-width="1.8" stroke-linejoin="round"/>'
+        + '<path d="M-10-27C-28-26-29-46-15-47C-15-62 9-66 14-51C29-51 30-28 12-27Q0-22-10-27Z" fill="url(#g-copa)" stroke="#14532D" stroke-width="2.2"/><path d="M-12-41q4-6 9-5M3-54q5 0 7 4M8-36q5-1 7-5M-8-32q4 2 8 0" fill="none" stroke="#C5F5B5" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>';
+      else if (livre) s += '<g transform="translate(0 -21)"><circle r="10.5" fill="#fff" fill-opacity=".92" stroke="#15803D" stroke-width="2" stroke-dasharray="4 3"/><path d="M-5 0H5M0-5V5" stroke="#15803D" stroke-width="3" stroke-linecap="round"/></g>';
+      return s + '</g>';
+    }).join('');
+  }
+
+  function desenharSol() {
+    var s = solVisto, p = solLugar(s), raios = '', n = 12, i;
+    el('ceu-1').setAttribute('stop-color', corEntre(['#7E9FC4', '#4BA8E8', '#168BE0'], s));
+    el('ceu-2').setAttribute('stop-color', corEntre(['#F6D7BD', '#D3EEFD', '#FFF6D6'], s));
+    el('sol-1').setAttribute('stop-color', corEntre(['#FBC48A', '#FCD34D', '#FDE047'], s));
+    el('sol-2').setAttribute('stop-color', corEntre(['#EA8A4B', '#F59E0B', '#FB9A09'], s));
+    el('halo').innerHTML = '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + entre([32, 70, 135], s) + '" fill="url(#g-halo)" opacity="' + entre([.55, .8, 1], s) + '"/>';
+    for (i = 0; i < n; i++) raios += '<path transform="rotate(' + i * 360 / n + ')" d="M0 ' + -(p.r + 4) + 'V' + -(p.r + entre([7, 11, 17], s) + (i % 2 ? 0 : 3)) + '"/>';
+    var alcance = 25 / escala;
+    el('sol').setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ')');
+    el('sol').innerHTML = '<g id="raios" stroke="' + corEntre(['#EFA468', '#F8B62B', '#FFC400'], s) + '" stroke-width="' + entre([2.6, 3.4, 4.6], s) + '" stroke-linecap="round">' + raios + '</g><circle r="' + p.r + '" fill="url(#g-sol)" stroke="#C2710C" stroke-width="2"/>'
+      + '<circle class="anel-foco" r="' + (p.r + 7) + '" fill="none" stroke="#fff" stroke-width="7"/><circle class="anel-foco" r="' + (p.r + 7) + '" fill="none" stroke="#7C2D12" stroke-width="4"/>'
+      + (d.trava === 'sol' ? '<g transform="translate(' + (-p.r * .75) + ' ' + p.r * .75 + ') scale(1.05)"><circle r="13" fill="#fff" stroke="#475569" stroke-width="2"/><path d="M-4-1V-4A4 4 0 0 1 4-4V-1" fill="none" stroke="#475569" stroke-width="2.6"/><rect x="-6.5" y="-2" width="13" height="9.5" rx="2" fill="#475569"/></g>' : '')
+      + '<circle class="alvo" r="' + Math.max(p.r + 6, alcance) + '"/>';
+    el('sol').setAttribute('aria-valuenow', sol);
+    el('sol').setAttribute('aria-valuetext', 'Sol ' + SOL[sol]);
+    var livre = podeMexer() && d.trava !== 'sol', a = solLugar(1), b = solLugar(2), c = solLugar(3);
+    el('c-trilho').innerHTML = livre ? '<path d="M' + a.x + ' ' + a.y + 'Q' + (2 * b.x - (a.x + c.x) / 2) + ' ' + (2 * b.y - (a.y + c.y) / 2) + ' ' + c.x + ' ' + c.y + '" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1 8" stroke-linecap="round"/>'
+      + [a, b, c].map(function (q) { return '<circle cx="' + q.x + '" cy="' + q.y + '" r="5" fill="#fff" stroke="#B45309" stroke-width="1.5"/>'; }).join('') : '';
+    el('sol').classList.toggle('solto', livre);
+  }
+
+  // Áreas de toque dos canteiros (os botões − e + fazem o mesmo pelo teclado).
+  function desenharToque() {
+    el('c-toque').innerHTML = CANTEIROS.map(function (x, i) { return '<rect class="canteiro-alvo" data-i="' + i + '" x="' + (x - 31) + '" y="186" width="62" height="86"/>'; }).join('');
+    el('c-toque').classList.toggle('podem', podeMexer() && d.trava !== 'arvores');
+  }
+
+  function desenharBrilho() {
+    var s = '';
+    if (pistas >= 2 && etapa === 'ajustar') {
+      if (d.A) s += '<ellipse cx="' + LAGO_X + '" cy="256" rx="' + (LAGOS[d.A] + 13) + '" ry="22" fill="#FDE047"/>';
+      canteiros.forEach(function (tem, i) { if (tem) s += '<circle cx="' + CANTEIROS[i] + '" cy="222" r="36" fill="#FDE047"/>'; });
+    }
+    el('c-brilho').innerHTML = s ? '<g class="brilho" filter="url(#f-difuso)">' + s + '</g>' : '';
+  }
+
+  // Contorno da nuvem do dia 1, para comparar com o dia 2.
+  function desenharMarca() {
+    var k = nuvemTamanho(marcaDia1);
+    el('c-antes').innerHTML = k ? '<g transform="translate(' + NUVEM_X + ' ' + nuvemY() + ')"><path transform="scale(' + k + ')" d="' + NUVEM + '" fill="none" stroke="#fff" stroke-width="' + 5 / k + '" opacity=".75"/><path transform="scale(' + k + ')" d="' + NUVEM + '" fill="none" stroke="#1E293B" stroke-width="' + 2.4 / k + '" stroke-dasharray="' + 8 / k + ' ' + 6 / k + '"/>'
+      + '<g transform="translate(' + 58 * k + ' ' + -46 * k + ')"><rect x="-23" y="-10" width="46" height="20" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/><text y="5.2" font-size="' + limitar(12.6 / escala, 12, 17) + '" text-anchor="middle" fill="#1E293B">dia 1</text></g></g>' : '';
+  }
+
+  /* ── O teste: vapor, nuvem, chuva e água no solo ────────────── */
+  // Cada fiozinho é uma porção de vapor: tantas fileiras quanto a força do Sol, tantas colunas quanto a fonte.
+  function porcoes() {
+    var lista = [], colunas = [[], [70, 110], [42, 74, 106, 138]][d.A], f;
+    for (f = 0; f < sol; f++) {
+      colunas.forEach(function (x, c) { lista.push({ fonte: 'lago', x: x + (f % 2 ? 4 : -4), y0: 252, y: 237 - f * 16, atraso: f * .05 + c * .012 }); });
+      canteiros.forEach(function (tem, i) { if (tem) lista.push({ fonte: 'plantas', x: CANTEIROS[i] + (f % 2 ? 4 : -4), y0: 205, y: 190 - f * 16, atraso: .03 + f * .05 + i * .012 }); });
+    }
+    return lista;
+  }
+
+  function iniciarTeste() {
+    var m = modelo(sol, contarArvores(), d.A);
+    sim = { E: m.E, T: m.T, W: m.W, nivel: m.nivel, t: 0, relogio: 0, porcoes: porcoes(), etiquetas: [] };
+    var usos = '';
+    for (var i = 0; i < sim.porcoes.length * 2; i++) usos += '<use href="#fio" opacity="0"/>';
+    el('c-vapor').innerHTML = usos;
+    var k = nuvemTamanho(m.W), escuro = fase(m.W, 5, 20), bolinhas = '';
+    el('nuvem-1').setAttribute('stop-color', mistura('#FFFFFF', '#C3CEDC', escuro));
+    el('nuvem-2').setAttribute('stop-color', mistura('#D8E6F2', '#5B6B82', escuro));
+    // A nuvem é feita de gotinhas: elas aparecem dentro dela
+    if (k) for (i = 0; i < Math.min(20, m.W + 2); i++) bolinhas += '<use href="#gota" transform="translate(' + (-62 + (i * 37) % 125) + ' ' + (-14 + (i * 23) % 38) + ') scale(' + .55 / k + ')"/>';
+    el('c-nuvem').innerHTML = k ? '<g id="nuvem"><path d="' + NUVEM + '" fill="url(#g-nuvem)" stroke="#475569" stroke-width="' + 2.4 / k + '"/><path d="M-70 2Q-64-6-54-3M-50-20Q-42-36-24-32M6-30Q22-42 36-28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/><g id="gotinhas">' + bolinhas + '</g></g>' : '';
+    var pingos = m.nivel === FORTE ? 26 : m.nivel === CHUVA ? 20 : 0;
+    el('c-chuva').innerHTML = new Array(pingos + 1).join('<use href="#pingo" opacity="0"/>');
+    el('c-sombra').innerHTML = m.nivel >= CHUVA ? '<rect x="' + (visao.x - 5) + '" y="' + (visao.y - 5) + '" width="' + (visao.w + 10) + '" height="' + (CHAO - visao.y + 5) + '" fill="#1E3A5F" opacity="0" id="sombra"/>' : '';
+    el('c-agua').innerHTML = m.nivel >= CHUVA ? '<g id="corrida" opacity="0"></g><g id="setas" opacity="0" fill="none" stroke-linecap="round" stroke-linejoin="round"></g><g id="descendo">' + new Array(7).join('<use href="#gota" opacity="0"/>') + '</g>' : '';
+    if (m.nivel >= CHUVA) {
+      var de = d.A ? LAGO_X + LAGOS[d.A] + 6 : 112, corre = 'M' + (d.A === 2 ? 236 : 200) + ' 261Q' + (de + 25) + ' 259 ' + de + ' 261';
+      el('corrida').innerHTML = '<path d="' + corre + '" fill="none" stroke="#0369A1" stroke-width="' + (m.nivel === FORTE ? 10 : 7) + '" stroke-linecap="round"/><path id="fluxo" d="' + corre + '" fill="none" stroke="#7DD3FC" stroke-width="' + (m.nivel === FORTE ? 6 : 4) + '" stroke-dasharray="12 7" stroke-linecap="round"/>'
+        + '<path d="M' + (de + 11) + ' 253L' + (de + 1) + ' 261L' + (de + 11) + ' 269" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M' + (de + 11) + ' 253L' + (de + 1) + ' 261L' + (de + 11) + ' 269" fill="none" stroke="#0369A1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+      var seta = [234, 296, 358].map(function (x) { return 'M' + x + ' 274V322M' + (x - 6) + ' 315L' + x + ' 323L' + (x + 6) + ' 315'; }).join('');
+      el('setas').innerHTML = '<path d="' + seta + '" stroke="#fff" stroke-width="6.5"/><path d="' + seta + '" stroke="#0284C7" stroke-width="3.6"/>';
+    }
+    montarEtiquetas();
+    desenharTeste();
+  }
+
+  function verdeAgora() { return sim && sim.nivel >= CHUVA ? fase(sim.t, .8, .97) : 0; }
+
+  function mover(no, x, y, k, opacidade) {
+    no.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(2) + ')');
+    no.setAttribute('opacity', opacidade.toFixed(2));
+  }
+
+  // Desenha o teste no instante t (0 a 1). "relogio" só balança o que já está na cena.
+  function desenharTeste() {
+    var t = sim.t, r = sim.relogio, ny = nuvemY(), nos = el('c-vapor').children, i;
+    var k = nuvemTamanho(sim.W), ha = k > 0, cresce = ha ? suave(fase(t, .36, .66)) : 0;
+    el('raios').setAttribute('transform', 'rotate(' + (r * 14).toFixed(1) + ') scale(' + (1 + .1 * Math.sin(fase(t, 0, .2) * Math.PI)).toFixed(3) + ')');
+    sim.porcoes.forEach(function (p, n) {
+      var a = .1 + p.atraso, nasce = suave(fase(t, a, a + .1)), balanco = Math.sin(r * 2 + n) * 1.6;
+      mover(nos[n], p.x + balanco, p.y0 + (p.y - p.y0) * nasce, .75 + .25 * nasce, nasce);
+      // Outra porção segue até o alto, esfria e some dentro da nuvem (ou se espalha, se for pouco vapor)
+      var sobe = fase(t, a + .1, a + .4), q = suave(sobe), alvoX = NUVEM_X + ((n * 41) % 110 - 55) * (ha ? k : 1.7), alvoY = ny + (ha ? 8 : 40);
+      mover(nos[n + sim.porcoes.length], p.x + (alvoX - p.x) * q + balanco, p.y + (alvoY - p.y) * q, 1 - .35 * q, sobe > 0 && sobe < 1 ? (ha ? Math.min(1, (1 - sobe) * 5) : 1 - sobe) : 0);
+    });
+    if (ha) {
+      el('nuvem').setAttribute('transform', 'translate(' + (NUVEM_X + Math.sin(r * .7) * 2).toFixed(1) + ' ' + ny.toFixed(1) + ') scale(' + (k * cresce).toFixed(3) + ')');
+      el('nuvem').setAttribute('opacity', Math.min(1, cresce * 2));
+    }
+    if (sim.nivel < CHUVA) return;
+    var chove = fase(t, .66, .74), pingos = el('c-chuva').children, forte = sim.nivel === FORTE, base = ny + 34 * k;
+    var largura = 72 * k + (forte ? 26 : 14);
+    for (i = 0; i < pingos.length; i++) {
+      var cai = (i * .618 + r * (forte ? 1.35 : .95)) % 1, x = NUVEM_X - largura + 2 * largura * ((i + .5) / pingos.length);
+      mover(pingos[i], x + (forte ? 16 : 8) * (1 - cai) - 6, base + (CHAO - 8 - base) * cai, forte ? 1.15 : .85, chove * (cai < .06 ? cai / .06 : 1));
+    }
+    el('sombra').setAttribute('opacity', chove * (forte ? .3 : .12));
+    if (el('passaros')) el('passaros').setAttribute('opacity', .55 * (1 - chove));
+    var entra = fase(t, .78, .86), gotas = el('descendo').children;
+    for (i = 0; i < gotas.length; i++) {
+      var desce = (i * .37 + r * .5) % 1;
+      mover(gotas[i], 219 + i * 31, 272 + 54 * desce, .75, entra * Math.min(1, (1 - desce) * 5));
+    }
+    el('setas').setAttribute('opacity', entra);
+    var corre = fase(t, .82, .9);
+    el('corrida').setAttribute('opacity', corre);
+    el('fluxo').setAttribute('stroke-dashoffset', (-r * 26).toFixed(1));
+    if (sim.cheio !== corre) { sim.cheio = corre; desenharRio(corre * (forte ? 1 : .4)); desenharLago(corre * (forte ? 1 : .4)); }
+    var verde = verdeAgora();
+    if (sim.verde !== verde) { sim.verde = verde; pintarCampo(verde); }
+  }
+
+  // Nomes das etapas: só existem depois que a etapa acontece na cena.
+  function montarEtiquetas() {
+    var s = sim, lista = [];
+    if (s.E) lista.push({ nome: ['EVAPORAÇÃO'], quando: .22, onde: 'lago' });
+    if (s.T) lista.push({ nome: ['TRANSPIRAÇÃO', 'DAS PLANTAS'], quando: .28, onde: 'plantas' });
+    if (s.nivel >= NUBLADO) lista.push({ nome: ['CONDENSAÇÃO'], quando: .56, onde: 'nuvem' });
+    if (s.nivel >= CHUVA) lista.push({ nome: ['PRECIPITAÇÃO'], quando: .74, onde: 'chuva' }, { nome: ['INFILTRAÇÃO'], quando: .84, onde: 'solo' }, { nome: ['ESCOAMENTO', 'SUPERFICIAL'], quando: .9, onde: 'corrida' }, { nome: ['aquífero'], quando: .88, onde: 'aquifero' });
+    s.etiquetas = lista;
+    var f = limitar((escala > 1.15 ? 17 : 12.7) / escala, 9, 19);
+    el('c-etiquetas').innerHTML = lista.map(function (e) {
+      return '<g opacity="0" data-etapa="' + e.nome.join(' ') + '"><rect/>' + e.nome.map(function (l) { return '<text font-size="' + f + '" text-anchor="middle" fill="#0C2A4D">' + l + '</text>'; }).join('') + '</g>';
+    }).join('');
+    var k = nuvemTamanho(s.W), ny = nuvemY(), arvores = CANTEIROS.filter(function (x, i) { return canteiros[i]; }), caixas = {};
+    lista.forEach(function (e, i) {
+      var g = el('c-etiquetas').children[i], textos = g.querySelectorAll('text'), w = 0, h = f * (e.nome.length === 2 ? 2.35 : 1.45), x, y;
+      textos.forEach(function (n) { w = Math.max(w, n.getComputedTextLength()); });
+      w += f * .9;
+      var fileiras = sol * 16;
+      if (e.onde === 'lago') { x = Math.max(LAGO_X, w / 2 + 4); y = 244 - fileiras - h / 2; }
+      if (e.onde === 'plantas') { x = Math.min(arvores.reduce(function (a, b) { return a + b; }, 0) / arvores.length, 376 - w / 2); x = Math.max(x, 150 + w / 2); y = 197 - fileiras - h / 2; }
+      if (e.onde === 'nuvem') { x = Math.max(w / 2 + 4, NUVEM_X - 62 * k - w / 2 + 4); y = ny - 26 * k - h / 2 + 4; }
+      if (e.onde === 'chuva') { y = Math.min(ny + 34 * k + h / 2 + 8 + alto * .12, 180); x = NUVEM_X;
+        // Se bater na etiqueta das plantas, sai para o lado que estiver livre
+        var p = caixas.plantas;
+        if (p && Math.abs(p.y - y) < (p.h + h) / 2 + 3 && Math.abs(p.x - x) < (p.w + w) / 2 + 3) { var lado = (p.w + w) / 2 + 4; x = p.x + lado + w / 2 > 345 ? p.x - lado : p.x + lado; }
+      }
+      if (e.onde === 'solo') { x = 266; y = 301; }
+      if (e.onde === 'corrida') { x = Math.max(LAGO_X, w / 2 + 4); y = CHAO + [12, 25, 36][d.A] + h / 2; }
+      if (e.onde === 'aquifero') { x = 340; y = Math.min(AQUIFERO + h / 2 + 2, visao.y + visao.h - h / 2 - 3); }
+      caixas[e.onde] = { x: x, y: y, w: w, h: h };
+      e.x = x; e.y = y;
+      var caixa = g.querySelector('rect'), lugar = e.onde === 'aquifero';
+      caixa.setAttribute('x', -w / 2); caixa.setAttribute('y', -h / 2); caixa.setAttribute('width', w); caixa.setAttribute('height', h); caixa.setAttribute('rx', f * .55);
+      caixa.setAttribute('fill', lugar ? '#E0F2FE' : '#fff'); caixa.setAttribute('stroke', lugar ? '#075985' : '#0369A1'); caixa.setAttribute('stroke-width', lugar ? 1.2 : 2.2);
+      textos.forEach(function (n, j) { n.setAttribute('y', f * (textos.length === 2 ? (j ? .86 : -.16) : .35)); });
+    });
+    s.caixas = caixas;
+  }
+  function desenharEtiquetas() {
+    sim.etiquetas.forEach(function (e, i) {
+      var a = fase(sim.t, e.quando, e.quando + .05);
+      var g = el('c-etiquetas').children[i];
+      g.setAttribute('opacity', a);
+      g.setAttribute('transform', 'translate(' + e.x + ' ' + e.y + ') scale(' + (a ? Math.max(.2, mola(a)) : 0) + ')');
+    });
+  }
+
+  function limparTeste() {
+    sim = null;
+    ['c-vapor', 'c-nuvem', 'c-chuva', 'c-agua', 'c-sombra', 'c-etiquetas'].forEach(function (id) { el(id).innerHTML = ''; });
+    if (el('passaros')) el('passaros').setAttribute('opacity', .55);
+    pintarCampo(0); desenharRio(0); desenharLago();
+    som.calar();
+  }
+
+  // Roda o tempo. "Adiantar" acelera; depois do fim, a cena continua viva até a próxima ação.
+  var acelerado = false, volta = 0;
+  function soltarTempo(fim) {
+    var minha = ++volta, antes = null, terminou = false, tocouVapor = false, tocouChuva = false;
+    limparTeste(); firmarAjuste();
+    acelerado = false; ocupado = true;
+    trocaLiberada = Date.now() + 700;
+    iniciarTeste();
+    var limite = sim.nivel >= CHUVA ? 1 : .72, meu = sim;
+    function quadro(agora) {
+      if (minha !== volta || sim !== meu) return;
+      if (antes === null) antes = agora;
+      var dt = Math.min(100, agora - antes); antes = agora;
+      if (menosMovimento.matches) { meu.t = 1; meu.relogio = 0; }
+      else {
+        meu.relogio += dt / 1000;
+        if (!terminou) meu.t = Math.min(1, meu.t + dt / DURACAO * (acelerado ? 7 : 1));
+      }
+      if (!terminou && meu.W && !tocouVapor && meu.t > .1) { tocouVapor = true; som.vapor(); }
+      if (!terminou && meu.nivel >= CHUVA && !tocouChuva && meu.t > .66) { tocouChuva = true; som.chuva(meu.nivel === FORTE); }
+      if (!terminou && meu.t >= limite) { meu.t = 1; terminou = true; }
+      desenharTeste(); desenharEtiquetas();
+      if (terminou && fim) {
+        var chamar = fim; fim = null;
+        rodouAntes = true;
+        trocaLiberada = Date.now() + 600;
+        chamar();
+      }
+      if (!menosMovimento.matches || !terminou) requestAnimationFrame(quadro);
+    }
+    requestAnimationFrame(quadro);
+  }
+
+  /* ── Câmera de vapor (3ª pista) ─────────────────────────────── */
+  function desenharCamera() {
+    var m = 9, x = visao.x + m, y = visao.y + m, w = visao.w - 2 * m, h = visao.h - 2 * m, f = limitar(13 / escala, 9, 19);
+    var cantos = 'M' + x + ' ' + (y + 24) + 'V' + y + 'h24M' + (x + w - 24) + ' ' + y + 'h24v24M' + (x + w) + ' ' + (y + h - 24) + 'v24h-24M' + (x + 24) + ' ' + (y + h) + 'h-24v-24';
+    el('c-camera').innerHTML = '<rect x="' + visao.x + '" y="' + visao.y + '" width="' + visao.w + '" height="' + visao.h + '" fill="#0C2A4D" opacity=".34"/>'
+      + porcoes().map(function (p) { return '<use href="#fio" transform="translate(' + p.x + ' ' + p.y + ')"/>'; }).join('')
+      + '<path d="' + cantos + '" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="' + (x + 16) + '" cy="' + (y + 16) + '" r="5" fill="#EF4444"/><text x="' + (x + 27) + '" y="' + (y + 16 + f * .35) + '" font-size="' + f + '" fill="#fff">câmera de vapor</text>';
+  }
+  function ligarCamera() {
+    camera = true; ocupado = true;
+    desenharCamera(); atualizarComandos();
+    setTimeout(function () {
+      camera = false; ocupado = false;
+      el('c-camera').innerHTML = '';
+      atualizarComandos();
+      focarControle();
+    }, 3000);
+  }
+
+  /* ── Ajustes: Sol e vegetação ───────────────────────────────── */
+  function podeMexer() { return etapa === 'ajustar' && !ocupado && tela === 'jogo'; }
+
+  function levarSol(ate) {
+    if (pararSol) pararSol();
+    var de = solVisto;
+    if (de === ate) { desenharSol(); return; }
+    pararSol = animar(280, function (t) { solVisto = de + (ate - de) * suave(t); desenharSol(); });
+  }
+  function levarArvores() {
+    if (pararArvores) pararArvores();
+    var de = brotos.slice();
+    pararArvores = animar(380, function (t) {
+      brotos = canteiros.map(function (tem, i) { return de[i] + ((tem ? 1 : 0) - de[i]) * t; });
+      desenharArvores();
+    });
+  }
+  function firmarAjuste() {
+    if (pararSol) pararSol();
+    if (pararArvores) pararArvores();
+    solVisto = sol; brotos = canteiros.map(Number);
+    desenharSol(); desenharArvores();
+  }
+
+  // Primeiro ajuste depois de um teste: a cena volta ao "antes" e a tentativa vira um registro.
+  function voltarAoAntes() {
+    if (sim) { volta++; limparTeste(); }
+    if (!mexeu) { mexeu = true; el('registro').hidden = false; }
+  }
+  function mudarSol(novo) {
+    if (!podeMexer() || d.trava === 'sol') return;
+    novo = limitar(Math.round(novo), 1, 3);
+    if (novo === sol) return;
+    voltarAoAntes();
+    sol = novo;
+    som.mexer();
+    if (!arrasto) levarSol(sol);
+    depoisDeMexer();
+  }
+  function mudarCanteiro(i) {
+    if (!podeMexer() || d.trava === 'arvores') return;
+    voltarAoAntes();
+    canteiros[i] = !canteiros[i];
+    som.mexer();
+    levarArvores();
+    depoisDeMexer();
+  }
+  function plantar() { var i = canteiros.indexOf(false); if (i >= 0) mudarCanteiro(i); }
+  function retirar() { var i = canteiros.lastIndexOf(true); if (i >= 0) mudarCanteiro(i); }
+  function depoisDeMexer() { desenharBrilho(); atualizarComandos(); descrever(); }
+
+  // Descrição para leitor de tela: o ajuste e, só depois do teste, o resultado.
+  function descrever(resultado) {
+    el('descricao').textContent = ajusteTexto() + ', ' + ['sem lago', 'lago pequeno', 'lago grande'][d.A] + '.' + (resultado ? ' Resultado: ' + resultado + '.' : '');
+  }
+
+  function sortearCanteiros(n) {
+    var ordem = embaralhar([0, 1, 2, 3]).slice(0, n);
+    return [0, 1, 2, 3].map(function (i) { return ordem.indexOf(i) >= 0; });
+  }
+
+  /* ── Painel, botões e fala ──────────────────────────────────── */
+  function falar(humor, titulo, texto, jeito) {
+    var caixa = el('fala');
+    caixa.className = 'fala ' + (jeito || '');
+    el('ciclao').innerHTML = desenharCiclao(humor);
+    el('fala-texto').innerHTML = (titulo ? '<strong>' + titulo + '</strong> ' : '') + texto;
+    caixa.scrollTop = 0;
+    if (jeito) { void caixa.offsetWidth; caixa.classList.add('reage'); }
+  }
+
+  function atualizarComandos() {
+    var n1 = d.nivel === 1, pergunta = etapa === 'pergunta', livre = podeMexer(), n = contarArvores();
+    el('ajuste').hidden = n1 || pergunta || etapa === 'fim';
+    el('previsao').hidden = !n1 || etapa !== 'prever';
+    el('painel').hidden = !(n1 && (etapa === 'dia1' || etapa === 'mudanca')) && etapa !== 'fim';
+    el('opcoes').hidden = !pergunta;
+    el('linha-acao').hidden = pergunta;
+
+    // Controles
+    [['sol-menos', 'sol', sol === 1], ['sol-mais', 'sol', sol === 3], ['arv-menos', 'arvores', n === 0], ['arv-mais', 'arvores', n === 4]].forEach(function (c) {
+      el(c[0]).disabled = !livre || d.trava === c[1];
+      el(c[0]).setAttribute('aria-disabled', !livre || d.trava === c[1] || c[2]);
+    });
+    el('passo-sol').classList.toggle('trava', d.trava === 'sol');
+    el('passo-arvores').classList.toggle('trava', d.trava === 'arvores');
+    el('sol-valor').innerHTML = (d.trava === 'sol' ? ICONE_CADEADO : ICONE_SOL) + '<span>Sol</span><br>' + SOL[sol];
+    el('arv-valor').innerHTML = (d.trava === 'arvores' ? ICONE_CADEADO : ICONE_ARVORE) + '<span>' + n + '</span><br>' + (n === 1 ? 'árvore' : 'árvores');
+    var solFoco = livre && d.trava !== 'sol';
+    el('sol').setAttribute('tabindex', solFoco ? 0 : -1);
+    el('sol').setAttribute('aria-disabled', !solFoco);
+    document.querySelectorAll('#previsao button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.previsao === previsao);
+      b.disabled = ocupado;
+    });
+
+    // Pista
+    var pista = el('pista'), total = n1 ? 1 : 3, proxima = pistas + 1;
+    pista.hidden = !(etapa === 'prever' || etapa === 'ajustar');
+    pista.disabled = ocupado || pistas >= total;
+    pista.classList.toggle('aviso', !n1 && proxima === 3);
+    pista.classList.toggle('pulsa', tentativas > 0 && !ocupado && pistas < total);
+    pista.innerHTML = pistas >= total ? (n1 ? 'Pista usada' : 'Pistas usadas') : n1 ? 'Pista' : proxima === 3 ? 'Usar a câmera de vapor: vale até ' + (d.nivel === 3 ? '6' : '7') + ' pontos' : 'Pista<br>' + proxima + ' de 3';
+
+    // Botão principal
+    var acao = el('acao'), repetido = testado && testado.S === sol && testado.V === n;
+    if (ocupado && !camera && etapa !== 'mudanca') { acao.textContent = rodouAntes ? 'Adiantar' : 'Observe a cena…'; acao.disabled = !rodouAntes; }
+    else {
+      acao.textContent = { dia1: sim ? 'Ir para o dia 2' : 'Soltar o tempo!', mudanca: 'Soltar o tempo!', prever: 'Soltar o tempo!', ajustar: 'Soltar o tempo!', esgotou: 'Ver uma solução', fim: indice === TOTAL - 1 ? 'Ver resultado' : 'Próximo desafio' }[etapa] || '';
+      acao.disabled = ocupado || etapa === 'mudanca' || (etapa === 'prever' && !previsao) || (etapa === 'ajustar' && (!mexeu || repetido));
+    }
+
+    el('tentativa').textContent = n1 ? (etapa === 'dia1' ? 'Dia 1' : 'Dia 2') : 'Tentativa ' + Math.min(tentativas + (etapa === 'ajustar' && (!ocupado || camera) ? 1 : 0), MAX_TENTATIVAS) + ' de ' + MAX_TENTATIVAS;
+    el('pontos').textContent = soma + (soma === 1 ? ' ponto' : ' pontos');
+    desenharSol(); desenharToque();
+    if (!pararArvores || brotos.every(function (b) { return b === 0 || b === 1; })) desenharArvores();
+  }
+
+  function focarControle() {
+    var alvo = d.nivel === 1 ? document.querySelector('#previsao button') : d.trava === 'sol' ? el(contarArvores() < 4 ? 'arv-mais' : 'arv-menos') : el('sol');
+    alvo.focus({ preventScroll: true });
+  }
+
+  function anotar(prefixo, S, V, nivel) {
+    el('registro').insertAdjacentHTML('beforeend', '<li>' + (prefixo ? prefixo + ' ' : '') + ICONE_SOL + '<span class="so-leitor">Sol </span>' + SOL[S] + ' ' + ICONE_ARVORE + V + '<span class="so-leitor">' + (V === 1 ? ' árvore' : ' árvores') + '</span> → ' + RESULTADO[nivel] + '</li>');
+  }
+
+  /* ── Fluxo ──────────────────────────────────────────────────── */
+  var comecou = false;
+  function iniciarPartida() {
+    partida = montarPartida();
+    indice = 0; soma = 0; registros = []; tela = 'jogo';
+    el('fim').hidden = true;
+    el('jogo').hidden = false;
+    iniciarDesafio();
+  }
+
+  function iniciarDesafio() {
+    d = partida[indice];
+    volta++;
+    if (sim) limparTeste();
+    sol = d.S; canteiros = sortearCanteiros(d.V);
+    tentativas = 0; pistas = 0; mexeu = false; previsao = null; testado = null; ocupado = false; camera = false; marcaDia1 = 0;
+    ultimo = { S: sol, V: d.V };
+    etapa = d.nivel === 1 ? 'dia1' : 'ajustar';
+    registros.push({ desafio: d, pontos: 0, resultado: null, erros: [] });
+    solVisto = sol; brotos = canteiros.map(Number);
+
+    el('andamento').textContent = (indice + 1) + ' de ' + TOTAL + ' · Nível ' + d.nivel;
+    el('trilha').innerHTML = partida.map(function (x, i) { return '<i class="' + (i < indice ? 'feito' : i === indice ? 'agora' : '') + '"></i>'; }).join('');
+    el('lugar').textContent = ['', 'Preveja', 'Faça acontecer', 'Investigue'][d.nivel];
+    el('registro').innerHTML = '';
+    el('pedido').innerHTML = d.nivel === 1 ? 'Solte o tempo e observe <b>o dia 1.</b>' : textoPedido(d);
+    if (d.nivel === 1) mostrarPainel(ICONE_SOL + 'Sol ' + SOL[sol] + ' <span aria-hidden="true">·</span> ' + ICONE_ARVORE + arvoresTexto(d.V));
+    ajustarVisao(); atualizarComandos(); descrever();
+    if (d.nivel === 1) falar('neutro', indice ? '' : 'Oi! Eu sou o Ciclão.', indice ? 'Guarde bem o que acontece no dia 1. Depois, uma coisa vai mudar!' : 'O vapor é invisível. Aqui o vapor aparece desenhado para você enxergar.');
+    else if (d.nivel === 2) falar('neutro', '', indice === 3 ? 'Agora é com você! Arraste o Sol e toque nos canteiros, ou use os botões. Depois, solte o tempo.' : 'Ajuste o Sol e a vegetação. Depois, solte o tempo!');
+    else falar('neutro', '', d.tipo === 'semLago' ? 'Investigue esta paisagem com calma. Depois, solte o tempo!' : 'Hoje só um controle funciona. Ajuste e solte o tempo!');
+    window.scrollTo(0, 0); el('jogo').scrollTop = 0;
+    if (!comecou) comecou = true;   // ao abrir a página, o foco fica com o navegador
+    else if (d.nivel === 1) el('acao').focus({ preventScroll: true }); else focarControle();
+  }
+  function mostrarPainel(html) { el('painel').innerHTML = html; }
+
+  function rodar(depois) {
+    ocupado = true;
+    el('registro').hidden = true;
+    el('c-brilho').innerHTML = '';
+    soltarTempo(function () { ocupado = false; descrever(RESULTADO[sim.nivel]); depois(sim.nivel); });
+    atualizarComandos();
+  }
+
+  // Nível 1: dia 1, a mudança, a previsão e o dia 2.
+  function rodarDia1() {
+    falar('neutro', 'Dia 1', 'Observe o caminho da água.');
+    rodar(function (nivel) {
+      marcaDia1 = sim.W;
+      anotar('Dia 1:', sol, contarArvores(), nivel);
+      falar('neutro', 'Dia 1: ' + RESULTADO[nivel] + '.', 'Observe bem a cena. No dia 2, uma coisa vai mudar.');
+      atualizarComandos();
+      el('acao').focus({ preventScroll: true });
+    });
+  }
+  function mostrarMudanca() {
+    etapa = 'mudanca'; ocupado = true;
+    volta++; limparTeste();
+    el('registro').hidden = false;
+    el('pedido').innerHTML = 'No dia 2, ' + textoMudanca(d) + '. Vai chover mais, menos ou igual?';
+    sol = d.S2;
+    if (d.tipo === 'arvores') {
+      var dif = d.V2 - d.V, mexer = embaralhar([0, 1, 2, 3].filter(function (i) { return canteiros[i] === dif < 0; })).slice(0, Math.abs(dif));
+      canteiros = canteiros.map(function (tem, i) { return mexer.indexOf(i) >= 0 ? !tem : tem; });
+    } else if (d.tipo === 'igual') {
+      var antes = canteiros.join();
+      do canteiros = sortearCanteiros(d.V); while (canteiros.join() === antes);
+    }
+    desenharMarca(); descrever(); atualizarComandos();
+    falar('pensativo', 'E agora?', (nuvemTamanho(marcaDia1) ? 'O tracejado mostra a nuvem do dia 1. ' : '') + 'Pense, escolha e solte o tempo.');
+    mostrarPainel('Preparando o dia 2…');
+    levarSol(sol); levarArvores();
+    animar(700, function () {}, function () {
+      firmarAjuste();
+      etapa = 'prever'; ocupado = false;
+      atualizarComandos(); focarControle();
+    });
+  }
+  function rodarDia2() {
+    var registro = registros[indice], certo = previsao === d.resposta;
+    tentativas = 1;
+    rodar(function (nivel) {
+      registro.resultado = nivel;
+      if (certo) {
+        ganhar(10); som.acerto();
+        falar('feliz', 'Boa previsão! +10 pontos', textoComparacao(d) + ' ' + explicarPrevisao(d), 'acerto');
+        encerrar(ICONE_SOL + 'Sol ' + SOL[sol] + ' <span aria-hidden="true">·</span> ' + ICONE_ARVORE + arvoresTexto(contarArvores()));
+        return;
+      }
+      registro.erros.push('prever_' + d.tipo);
+      som.erro();
+      var opcoes = opcoesRecuperacao(d);
+      perguntar(opcoes, 'O que mudou no caminho da água?', function (acertou) {
+        if (acertou) { ganhar(PONTOS_RECUPERACAO); som.acerto(); } else som.erro();
+        falar(acertou ? 'feliz' : 'pensativo', acertou ? 'Isso explica! +4 pontos' : 'Foi assim:', explicarPrevisao(d), acertou ? 'acerto' : 'ajustar');
+        encerrar('✓ ' + opcoes[0]);
+      });
+      falar('pensativo', textoComparacao(d), 'Compare com o dia 1. <b>O que mudou no caminho da água?</b>', 'ajustar');
+    });
+  }
+
+  // Níveis 2 e 3: ajustar, soltar o tempo, ver e ajustar de novo.
+  function testar() {
+    var registro = registros[indice], S = sol, V = contarArvores(), antes = ultimo;
+    if (arrasto) soltarSol();
+    tentativas++; mexeu = false;
+    testado = { S: S, V: V };
+    rodar(function (nivel) {
+      registro.resultado = nivel;
+      if (nivel === d.alvo) {
+        var valor = PONTOS[d.nivel][tentativas - 1];
+        if (pistas >= 3) valor = Math.min(valor, LIMITE_CAMERA[d.nivel]);
+        ganhar(valor); som.acerto();
+        falar('feliz', 'Deu certo! +' + valor + ' pontos', textoAcerto(d), 'acerto');
+        if (d.nivel === 3) perguntarOrigem(); else encerrar(resumoAjuste());
+        return;
+      }
+      var retorno = avaliar(d, S, V, antes);
+      registro.erros.push(retorno.tipo);
+      ultimo = testado;
+      anotar('', S, V, nivel);
+      som.erro();
+      falar('pensativo', retorno.titulo, retorno.texto, 'ajustar');
+      if (tentativas >= MAX_TENTATIVAS) etapa = 'esgotou';
+      atualizarComandos();
+      if (etapa === 'esgotou') el('acao').focus({ preventScroll: true }); else focarControle();
+    });
+  }
+  function resumoAjuste() { return ICONE_SOL + 'Sol ' + SOL[sol] + ' <span aria-hidden="true">+</span> ' + ICONE_ARVORE + arvoresTexto(contarArvores()); }
+
+  function perguntarOrigem() {
+    var lago = d.A ? 'Do lago' : 'De um rio ou lago', m = modelo(sol, contarArvores(), d.A), plantas = m.T > m.E;
+    var opcoes = [plantas ? 'Das plantas' : lago, plantas ? lago : 'Das plantas', 'De lugar nenhum: ela apareceu sozinha'];
+    var explica = !d.A ? 'Sem lago por perto, o vapor veio da TRANSPIRAÇÃO DAS PLANTAS. Elas pegam água do solo pelas raízes.'
+      : plantas ? 'As plantas soltaram mais vapor que o lago: é a TRANSPIRAÇÃO DAS PLANTAS.'
+      : m.T ? 'O lago soltou mais vapor que as plantas: é a EVAPORAÇÃO.' : 'Aqui não há árvores. O vapor veio do lago: é a EVAPORAÇÃO.';
+    perguntar(opcoes, 'De onde veio a maior parte do vapor desta nuvem?', function (acertou) {
+      if (acertou) { ganhar(PONTOS_PERGUNTA); som.acerto(); } else { registros[indice].erros.push('origem'); som.erro(); }
+      falar(acertou ? 'feliz' : 'pensativo', acertou ? 'Bem observado! +2 pontos' : 'Observe os fios de vapor.', explica, acertou ? 'acerto' : 'ajustar');
+      encerrar('✓ ' + opcoes[0]);
+    });
+  }
+
+  // A primeira opção da lista é a certa; na tela, a ordem é sorteada.
+  function perguntar(opcoes, titulo, responder) {
+    etapa = 'pergunta';
+    var caixa = el('opcoes'), abertaEm = Date.now();
+    caixa.innerHTML = '';
+    caixa.setAttribute('aria-label', titulo);
+    embaralhar(opcoes).forEach(function (texto) {
+      var b = document.createElement('button');
+      b.textContent = texto;
+      b.addEventListener('click', function () {
+        if (etapa !== 'pergunta' || Date.now() - abertaEm < 500) return;
+        trocaLiberada = Date.now() + 600;
+        responder(texto === opcoes[0]);
+      });
+      caixa.appendChild(b);
+    });
+    perguntaCerta = opcoes[0];
+    atualizarComandos();
+    caixa.firstChild.focus({ preventScroll: true });
+  }
+  var perguntaCerta = null;
+
+  function demonstrar() {
+    var certas = solucoes(d.alvo, d.A, d.trava === 'sol' ? sol : 0, d.trava === 'arvores' ? contarArvores() : null), V = contarArvores();
+    certas.sort(function (a, b) { return Math.abs(a.S - sol) + Math.abs(a.V - V) - Math.abs(b.S - sol) - Math.abs(b.V - V); });
+    var boa = certas[0], i;
+    volta++; limparTeste();
+    etapa = 'mostrando'; ocupado = true;
+    sol = boa.S;
+    for (i = 0; i < 4 && contarArvores() < boa.V; i++) canteiros[i] = true;
+    for (i = 3; i >= 0 && contarArvores() > boa.V; i--) canteiros[i] = false;
+    levarSol(sol); levarArvores(); atualizarComandos(); descrever();
+    falar('neutro', 'Veja uma solução:', 'Sol ' + SOL[sol] + ' e ' + arvoresTexto(boa.V) + '. Observe a água.');
+    animar(900, function () {}, function () {
+      rodar(function () {
+        falar('neutro', 'Uma solução: Sol ' + SOL[sol] + ' e ' + arvoresTexto(boa.V) + '.', d.tipo === 'semLago'
+          ? 'As plantas pegam água do solo pelas raízes e soltam vapor: é a TRANSPIRAÇÃO DAS PLANTAS.'
+          : ['', 'Subiu vapor para formar a nuvem, mas ela não ficou pesada.', 'Subiu vapor bastante: a nuvem ficou pesada e choveu.', 'Subiu muito vapor: a nuvem ficou bem pesada.'][d.alvo] || 'Subiu tão pouco vapor que a nuvem não se formou.', 'ajustar');
+        encerrar(resumoAjuste());
+      });
+    });
+  }
+
+  function ganhar(valor) { registros[indice].pontos += valor; soma += valor; }
+  function encerrar(resumo) {
+    etapa = 'fim';
+    mostrarPainel(resumo);
+    atualizarComandos();
+    el('acao').focus({ preventScroll: true });
+  }
+
+  var pistaLiberadaEm = 0;
+  function usarPista() {
+    // A pausa evita que um toque duplo ligue a câmera (que custa pontos) sem querer.
+    if (ocupado || el('pista').disabled || Date.now() < pistaLiberadaEm) return;
+    pistaLiberadaEm = Date.now() + 700;
+    if (sim) { volta++; limparTeste(); el('registro').hidden = false; }
+    pistas++;
+    som.pista();
+    falar('neutro', d.nivel === 1 ? 'Pista' : 'Pista ' + pistas, textoPista(d, pistas));
+    desenharBrilho();
+    if (pistas === 3) ligarCamera(); else atualizarComandos();
+    if (el('pista').disabled && !ocupado) focarControle();
+  }
+
+  /* ── Tela final ─────────────────────────────────────────────── */
+  var DICAS = {
+    semFonte: 'Para formar nuvem, a água precisa sair de algum lugar: de rios, lagos e mares ou das folhas das plantas.',
+    soSol: 'O Sol aquece, mas olhe também para as árvores: a TRANSPIRAÇÃO DAS PLANTAS leva muito vapor para o ar.',
+    soPlantas: 'As plantas soltam vapor, mas o Sol fraco aquece pouco. Combine os dois!',
+    faltou: 'Se faltou chuva, pense: de onde pode subir mais vapor?',
+    passouSol: 'Sol mais forte não afasta a chuva: ele faz subir mais vapor, e a nuvem fica mais pesada.',
+    passou: 'Se subiu vapor demais, pense: como o Sol e as árvores mudam a quantidade de vapor?',
+    prever_sol: 'O Sol não só seca: ele transforma água em vapor. Mais vapor, mais nuvem e mais chuva.',
+    prever_arvores: 'As árvores também soltam vapor. É a TRANSPIRAÇÃO DAS PLANTAS.',
+    prever_igual: 'O que importa é quanto vapor sobe. Se as fontes são as mesmas, a chuva também é.',
+    origem: 'Nenhuma nuvem aparece sozinha. Observe de onde sobem mais fios de vapor.',
+    nenhum: 'Você entendeu como as etapas dependem umas das outras! Tente de novo com outros desafios.'
+  };
+  function dicaFinal() {
+    var contagem = {}, maior = 'nenhum';
+    registros.forEach(function (r) { r.erros.forEach(function (t) { contagem[t] = (contagem[t] || 0) + 1; }); });
+    Object.keys(contagem).forEach(function (t) { if (maior === 'nenhum' || contagem[t] > contagem[maior]) maior = t; });
+    return DICAS[maior];
+  }
+
+  function mostrarFim() {
+    tela = 'fim';
+    volta++; limparTeste();
+    var pct = limitar(Math.round(soma / MAX_PONTOS * 100), 0, 100);
+    var titulo = pct >= 85 ? 'Você domina o ciclo da água!' : pct >= 55 ? 'Você está entendendo a chuva!' : 'Cada teste ensina um pouco mais!';
+    el('fim').innerHTML = '<section class="fim-resumo"><svg viewBox="-50 -62 100 118" aria-hidden="true">' + desenharCiclao('feliz') + '</svg>'
+      + '<h2 id="fim-titulo" tabindex="-1">' + titulo + '</h2>'
+      + '<div class="fim-pontos">' + soma + ' <small>de 80 pontos</small></div>'
+      + '<p class="fim-dica"><b>Dica:</b> ' + dicaFinal() + '</p>'
+      + '<p>Este é um modelo simplificado: na natureza, outras coisas também influenciam a chuva.</p>'
+      + '<button class="botao" id="de-novo">Jogar de novo</button></section>'
+      + '<ol>' + registros.map(function (r) {
+        return '<li>' + iconeResultado(r.resultado) + '<div><b>' + nomeDesafio(r.desafio) + '</b>No seu ' + (r.desafio.nivel === 1 ? 'dia 2' : 'último teste') + ': ' + RESULTADO[r.resultado] + '</div><span>+' + r.pontos + '</span></li>';
+      }).join('') + '</ol>';
+    el('jogo').hidden = true;
+    el('fim').hidden = false;
+    el('andamento').textContent = 'Fim da partida';
+    el('trilha').innerHTML = partida.map(function () { return '<i class="feito"></i>'; }).join('');
+    document.body.classList.add('com-concluir');
+    window.scrollTo(0, 0); el('fim').scrollTop = 0;
+    el('fim-titulo').focus({ preventScroll: true });
+    var abertoEm = Date.now();
+    el('de-novo').addEventListener('click', function () { if (Date.now() - abertoEm > 500) iniciarPartida(); });
+
+    // Se uma partida anterior já foi registrada, o botão volta pronto para uso.
+    var concluir = el('concluir-btn');
+    if (concluir && concluir.disabled && concluir.style.display === 'none') { concluir.disabled = false; concluir.textContent = 'Concluir atividade'; }
+    window.sabendoScore = pct;
+  }
+
+  /* ── Entrada: arrastar, tocar, botões e teclado ─────────────── */
+  var arrasto = null;
+  function alturaNoDesenho(ev) { return new DOMPoint(ev.clientX, ev.clientY).matrixTransform(el('svg').getScreenCTM().inverse()).y; }
+  function solNaAltura(y) {
+    var a = solLugar(1).y, b = solLugar(2).y, c = solLugar(3).y;
+    return limitar(y > b ? 1 + (a - y) / (a - b) : 2 + (b - y) / (b - c), 1, 3);
+  }
+  function soltarSol() { arrasto = null; el('sol').classList.remove('pegando'); levarSol(sol); }
+
+  el('sol').addEventListener('pointerdown', function (ev) {
+    if (!podeMexer() || d.trava === 'sol' || arrasto || ev.button > 0) return;
+    if (pararSol) pararSol();
+    arrasto = { id: ev.pointerId, desvio: alturaNoDesenho(ev) - solLugar(solVisto).y };
+    this.setPointerCapture(ev.pointerId);
+    this.classList.add('pegando');
+    this.focus({ preventScroll: true });
+    ev.preventDefault();
+  });
+  el('sol').addEventListener('pointermove', function (ev) {
+    if (!arrasto || ev.pointerId !== arrasto.id) return;
+    solVisto = solNaAltura(alturaNoDesenho(ev) - arrasto.desvio);
+    mudarSol(solVisto);
+    desenharSol();
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (tipo) {
+    el('sol').addEventListener(tipo, function (ev) { if (arrasto && ev.pointerId === arrasto.id) soltarSol(); });
+  });
+  // Reforço para navegadores que ignoram touch-action dentro do SVG.
+  el('sol').addEventListener('touchstart', function (ev) { if (ev.cancelable && podeMexer() && d.trava !== 'sol') ev.preventDefault(); }, { passive: false });
+  el('sol').addEventListener('keydown', function (ev) {
+    var passo = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key];
+    if (passo) { ev.preventDefault(); mudarSol(sol + passo); }
+    else if (ev.key === 'Home' || ev.key === 'End') { ev.preventDefault(); mudarSol(ev.key === 'Home' ? 1 : 3); }
+  });
+
+  el('c-toque').addEventListener('click', function (ev) { var i = ev.target.getAttribute('data-i'); if (i !== null) mudarCanteiro(+i); });
+  el('sol-menos').addEventListener('click', function () { mudarSol(sol - 1); });
+  el('sol-mais').addEventListener('click', function () { mudarSol(sol + 1); });
+  el('arv-menos').addEventListener('click', retirar);
+  el('arv-mais').addEventListener('click', plantar);
+  document.querySelectorAll('#previsao button').forEach(function (b) {
+    b.addEventListener('click', function () { if (etapa !== 'prever' || ocupado) return; previsao = b.dataset.previsao; som.mexer(); atualizarComandos(); });
+  });
+
+  el('pista').addEventListener('click', usarPista);
+  el('acao').addEventListener('keydown', function (ev) { if (ev.repeat) ev.preventDefault(); });
+  el('acao').addEventListener('click', function () {
+    if (Date.now() < trocaLiberada) return;   // toque duplo
+    if (ocupado) { if (sim && rodouAntes) acelerado = true; return; }
+    trocaLiberada = Date.now() + 400;
+    if (etapa === 'dia1') { if (sim) mostrarMudanca(); else rodarDia1(); }
+    else if (etapa === 'prever') rodarDia2();
+    else if (etapa === 'ajustar') testar();
+    else if (etapa === 'esgotou') demonstrar();
+    else if (etapa === 'fim') { if (indice < TOTAL - 1) { indice++; iniciarDesafio(); } else mostrarFim(); }
+  });
+
+  function atualizarSom() { el('som').setAttribute('aria-pressed', som.ligado()); }
+  el('som').addEventListener('click', function () { som.alternar(); atualizarSom(); });
+
+  var tamanho = '';
+  function aoRedimensionar() {
+    var r = el('cena').getBoundingClientRect(), novo = r.width + 'x' + r.height;
+    if (novo === tamanho || !r.width) return;
+    tamanho = novo; ajustarVisao();
+    if (sim) desenharEtiquetas();
+  }
+  if (window.ResizeObserver) new ResizeObserver(aoRedimensionar).observe(el('cena'));
+  else window.addEventListener('resize', aoRedimensionar);
+  // As etiquetas são medidas pelo texto: refaz quando a fonte terminar de carregar.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (sim && tela === 'jogo') { montarEtiquetas(); desenharEtiquetas(); } });
+
+  atualizarSom();
+  iniciarPartida();
+
+  if (new URLSearchParams(window.location.search).get('teste') === '1') {
+    window.__simTeste = {
+      estado: function () {
+        return { tipo: d.tipo, nivel: d.nivel, alvo: d.alvo, resposta: d.resposta, trava: d.trava || null, etapa: etapa, certa: etapa === 'pergunta' ? perguntaCerta : null,
+          S: sol, V: contarArvores(), A: d.A, tentativas: tentativas, pistas: pistas, ocupado: ocupado, tela: tela, pontos: soma, indice: indice, chaves: partida.map(function (x) { return x.chave; }) };
+      },
+      ajustar: function (S, V) { mudarSol(S); while (podeMexer() && d.trava !== 'arvores' && contarArvores() !== limitar(V, 0, 4)) (contarArvores() < V ? plantar : retirar)(); },
+      modelo: modelo,
+      listarDesafios: function () { return JSON.parse(JSON.stringify(DESAFIOS)); }
+    };
+  }
+})();
+</script>
+
+<!-- concluir-btn -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../../shared/gamification.js"></script>
+<script>
+(function() {
+  var SUPA_URL = "https://mmtrzxmitklpibfilbio.supabase.co";
+  var SUPA_KEY = "sb_publishable_ZgA70ikD1XRgEhxzz7aKzQ_TNSAsxQ_";
+  var DISCIPLINE = "cien";
+  var THEME_SLUG = "ciclo-da-agua";
+  var ACTIVITY_TYPE = "simulador";
+  var supa = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+  var GAMI_CONFIG = {
+    characterName: "Ciclão",
+    characterEmoji: "💧",
+    characterImg:   "chars/ciclo-da-agua-hd.png",
+    themeLabel:     "O Ciclo da Água · Ciências",
+    totalActivities: 5,
+    primaryColor: "#0284C7",
+    lightColor: "#38BDF8",
+    bgColor: "#F0F9FF",
+    glowRgb: "2,132,199",
+    backUrl: '../../index.html#theme-cien-ciclo-da-agua',
+    activityType: ACTIVITY_TYPE,
+  };
+
+  var btn = document.createElement("button");
+  btn.id = "concluir-btn";
+  btn.textContent = "Concluir atividade";
+  btn.style.cssText = "display:none;position:fixed;bottom:24px;right:24px;z-index:9999;background:linear-gradient(135deg,#0284C7,#38BDF8);color:white;border:none;border-radius:50px;padding:14px 24px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(2,132,199,.4);font-family:sans-serif;transition:all .2s;";
+  document.body.appendChild(btn);
+
+  var _capturedScore = null;
+  function showBtn() {
+    if (typeof window._sabendoScoreInternal !== "number") return;
+    if (btn.style.display === "none") {
+      _capturedScore = Math.round(window._sabendoScoreInternal);
+      btn.style.display = "block";
+    }
+  }
+
+  // Detecta window.sabendoScore sendo setado por qualquer atividade
+  var _sabendoScoreInternal = null;
+  try {
+    Object.defineProperty(window, 'sabendoScore', {
+      configurable: true,
+      get: function() { return _sabendoScoreInternal; },
+      set: function(v) {
+        _sabendoScoreInternal = v;
+        window._sabendoScoreInternal = v;
+        showBtn();
+      }
+    });
+  } catch(e) {
+    // fallback se ja foi definido
+  }
+
+  // Fallback: evento customizado para criadores/wizards (sem score numerico)
+  document.addEventListener('sabendo:criador-done', function() {
+    window._sabendoScoreInternal = 100;
+    showBtn();
+  });
+
+  // Fallback MutationObserver para atividades legadas que nao setam sabendoScore
+  var observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(m) {
+      var el = m.target;
+      if (m.attributeName === "style" && el.style && el.style.display === "block") {
+        var sig = (el.id || "") + " " + (el.className || "");
+        if (/result|score|gabarito|feedback|correc/i.test(sig)) showBtn();
+      }
+      if (m.attributeName === "class" && el.classList && el.classList.contains("show")) {
+        var sig2 = (el.id || "") + " " + (el.className || "");
+        if (/result|score|gabarito|feedback|correc/i.test(sig2)) showBtn();
+      }
+    });
+  });
+  observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class","style"] });
+
+  btn.addEventListener("click", async function() {
+    btn.textContent = "Registrando...";
+    btn.disabled = true;
+
+    var res = await supa.auth.getSession();
+    var session = res.data.session;
+    if (!session) {
+      btn.textContent = "Faca login no portal";
+      btn.style.background = "#EF4444";
+      setTimeout(function() { btn.textContent = "Concluir atividade"; btn.style.background = "linear-gradient(135deg,#0284C7,#38BDF8)"; btn.disabled = false; }, 3000);
+      return;
+    }
+
+    var uid = session.user.id;
+    var score = _capturedScore;
+    var today = new Date().toISOString().split("T")[0];
+
+    var existCheck = await supa.from("activity_log")
+      .select("id").eq("user_id", uid).eq("theme_slug", THEME_SLUG).eq("activity_type", ACTIVITY_TYPE).limit(1);
+    var isFirst = !existCheck.data || existCheck.data.length === 0;
+
+    await supa.from("activity_log").insert({
+      user_id: uid, discipline: DISCIPLINE, theme_slug: THEME_SLUG,
+      activity_type: ACTIVITY_TYPE, score: score, is_first_attempt: isFirst
+    });
+
+    var sr = await supa.from("streaks").select("*").eq("user_id", uid).single();
+    if (sr.data) {
+      var s = sr.data;
+      var yest = new Date(); yest.setDate(yest.getDate() - 1);
+      var yStr = yest.toISOString().split("T")[0];
+      var ns = (s.last_activity_date === today) ? s.current_streak : (s.last_activity_date === yStr) ? s.current_streak + 1 : 1;
+      await supa.from("streaks").update({ current_streak: ns, longest_streak: Math.max(ns, s.longest_streak), last_activity_date: today, total_activities: s.total_activities + 1, updated_at: new Date().toISOString() }).eq("user_id", uid);
+    }
+
+    btn.style.display = "none";
+
+    if (window.SabendoGamification) {
+      await SabendoGamification.run(supa, uid, THEME_SLUG, DISCIPLINE, GAMI_CONFIG);
+    }
+  });
+})();
+</script>
+<script src="../../shared/portal-back.js"></script>
+</body>
+</html>
